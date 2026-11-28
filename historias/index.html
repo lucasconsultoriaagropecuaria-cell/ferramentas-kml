@@ -188,7 +188,9 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-a
     <div class="over" id="voiceOver" hidden>
       <div class="card people">
         <h2>🔊 Voz que conta as histórias</h2>
-        <div class="small" id="voiceTip">A página escolhe sozinha a voz mais natural do aparelho. Toque em ▶️ para ouvir e escolha a de que mais gostar.</div>
+        <div class="small" id="voiceTip">Toque em ▶️ para ouvir cada voz e escolha a de que mais gostar.</div>
+        <label class="vrow"><input type="checkbox" id="neuralOn"><span>🎧 Histórias prontas com <b>voz de estúdio</b> (Francisca, já gravada)</span><button type="button" id="neuralTry">▶️</button></label>
+        <div class="small" style="margin:4px 0 8px">Para o resto (o que vocês falam e as falas dos bichos), a voz do aparelho:</div>
         <div id="voiceList" class="vlist"></div>
         <div class="small" style="margin-top:8px">Dica: no iPhone, baixe a voz <b>Luciana (Premium)</b> em Ajustes › Acessibilidade › Conteúdo Falado › Vozes › Português (Brasil). No computador, o navegador Edge tem vozes “Natural” muito boas.</div>
         <div class="row" style="margin-top:12px"><button class="pill alt" id="voiceDone" type="button">Pronto</button></div>
@@ -1563,18 +1565,30 @@ async function decodeSegs(){
   }
   return out;
 }
+async function clipSegs(){
+  const out = []; let end = 0;
+  for (const it of story.items){
+    if (it.t < end) it.t = end;   // a frase seguinte espera a anterior terminar
+    if (!it.clip) continue;
+    try{ const ab = typeof it.clip === 'string' ? await (await fetch(it.clip)).arrayBuffer() : await it.clip.arrayBuffer();
+      const buf = await ac.decodeAudioData(ab); out.push({offset: it.t, buf}); end = it.t + buf.duration*1000 + 300; }catch(e){ it.clip = null; }
+  }
+  return out;
+}
 async function startPlayback(toVideo){
   if (!story || !story.items.length) return;
+  demoTok++; try{ if (narrAudio) narrAudio.pause(); speechSynthesis.cancel(); }catch(e){}   // para a leitura que estiver tocando
   if (rec.on) micOff();
   audio(); await new Promise(r=>setTimeout(r,250));
-  const segs = await decodeSegs();
+  let segs = await decodeSegs(), clipMode = false;
+  if (!segs.length && story.items.some(it=>it.clip)){ segs = await clipSegs(); clipMode = true; }
   const lastT = story.items[story.items.length-1].t;
   const dur = Math.max(lastT + 4000, ...segs.map(s=>s.offset + s.buf.duration*1000 + 1200));
   newScene(story.seed);
   hideWelcome(); $('result').hidden = true;
   const start = ac.currentTime + .25;
   const sources = segs.map(s => { const n = ac.createBufferSource(); n.buffer = s.buf; n.connect(master); n.start(start + s.offset/1000); return n; });
-  play = {start, idx:0, dur, sources, tts:!segs.length, exp:null};
+  play = {start, idx:0, dur, sources, tts:!segs.length || clipMode, exp:null};
   mode = toVideo ? 'export' : 'replay';
   $('stopPlay').hidden = !!toVideo;
   if (toVideo && !setupExport()) { stopPlayback(); return; }
@@ -1585,7 +1599,7 @@ function tickPlayback(){
   const T = playT();
   while (play.idx < story.items.length && story.items[play.idx].t <= T){
     const it = story.items[play.idx++]; applyText(it.text, Math.max(0,T), it.join, it.title);
-    if (play.tts && mode==='replay') speak(it.text);
+    if (play.tts && mode==='replay' && !it.clip) speak(it.text);
   }
   if (play.exp) $('barFill').style.width = clamp(T/play.dur)*100+'%';
   if (T > play.dur) finishPlayback();
@@ -1669,11 +1683,21 @@ function speak(text,onend){
 /* narração gravada pela família: uma gravação por frase */
 let NARR = {};   // título da história -> [Blob|null, ...]
 let narrAudio = null;
-function playClip(blob, onend){
-  let done = false; const fin = () => { if (!done){ done = true; onend && onend(); } };
-  try{ if (narrAudio){ narrAudio.pause(); } const url = URL.createObjectURL(blob); const a = new Audio(url); narrAudio = a; a.setAttribute('playsinline','');
-    a.onended = () => { URL.revokeObjectURL(url); setTimeout(fin,300); }; a.onerror = () => fin();
-    a.play().catch(()=>fin()); setTimeout(fin, 30000); }catch(e){ fin(); }
+/* voz neural de estúdio: cada frase das histórias prontas já gravada em vozes/<código>.mp3 */
+const VOZES = new Set('10ffhun 10hvs7k 10llra2 10r3hus 10sj5ge 11sff72 11tk7zg 1270t1d 127nv7b 127x4ey 12bfssg 12d0lq8 12ei8x 12f47dy 12fzm4v 13bd2ct 13j4zjy 13jxvg1 13kykub 13rp7sc 1455d1h 14gi27x 14h36tt 14hjvyr 14p9uum 14ul9r5 15fyhwr 15gt9oz 15zgi9o 16g5lgl 16yer0y 171uz4r 17clkj3 17geijc 17ih8ip 17jdnfm 17jkdr5 18hiii1 18lta6 18raz48 18sqsxw 18uh44z 18zj3ja 19g970r 19nemlg 19s98mn 19utsl0 19vilje 1a4sqdx 1a6gjfh 1a9ow52 1anc6pn 1b7wwzj 1bhnswp 1bidd3x 1blkjbz 1bm9v1w 1bp65ia 1bucxa1 1c0gem0 1c3sta9 1c4q6go 1caz89e 1cca36r 1ce7tj9 1cejydz 1ckkw8o 1cr00xv 1ctnd7n 1cz9rs5 1d4wymg 1d73f2b 1dhv9mz 1dl4nmv 1do0ob7 1drs505 1duk943 1dxb7hx 1ewx7dl 1g5ay1l 1g8fb05 1gdo24e 1gk285z 1h9u6h2 1hewm2z 1hf3ieh 1hk85sv 1hpsfjo 1i9yrx4 1iamlgg 1ibd6xj 1ie9gmo 1ihdibb 1ipfe00 1iuz0y7 1j4u0v3 1jaa9wo 1jg6bjv 1jrhabc 1k0ftlg 1k7u7o5 1k8tqh0 1ki80cw 1kquje1 1kqwghy 1l0g0z3 1l3b36y 1l6k6xr 1ljg6zl 1ltnf8n 1m0hd9a 1m62jqy 1mc603v 1mp107l 1mx4fuj 1mx4pah 1najyf 1o56bh1 1oadkx6 1ogacuk 1on5jb8 1ot61fv 1p04j0q 1pyefy3 1pyt96u 1q0e84v 1q275z6 1q7oh0d 1q89exq 1q8oyn9 1q9dc82 1qqyxky 1r2tkrg 1r3u4s4 1r5zu2m 1rdf3iz 1rhoqvg 1rnljcd 1s42ywt 1sdo9as 1senhyc 1sqj5rb 1t0183t 1t5e3hv 1tge5qa 1tn88i4 1tsyz7c 1tvh7i3 1u9awzh 1uagbd7 1ut4daj 1uyjdqt 1va4qqv 1vbgmqr 1vkafq1 1vl099z 1vs1au3 1vxmzzb 1vzilf8 1w0nga3 1w78wys 1w7qdw2 1wkn6w6 1wr6ek9 1wsy8w4 1x1hjpo 1x3xkui 1x9xpft 1xbkbd0 1xj4qv0 1xlzxcg 1xm9y10 1xxluuh 1xykzlu 1y4md6h 1yki349 2bvhzj 2m3qe2 2n7xhc 2waizk 36fsao 3moh29 3sqx81 3tfnjy 4o357u 4ypore 523jsu 55ysms 580psv 5kauh4 5pt79h 5rrmde 63jdn 6ap40 6g47sq 6gtws3 6hsec 6m1ovz 6mvzf6 7gn8p3 7psjxt 84hvkc 85g7on 86p1zv 8bjwr7 8gi5d1 8ht83s 8lrfnx 8vdtaf 8wpb9b 8ybprl 963nxm 9nkts7 9pwr1d 9s6zh8 abiyhy ac6byn afekco ak6ef2 auxzu5 b5fcdm bcy9s bdcq52 bfuqj1 bi2b57 c5umzk ce3okl d18xnd d394ec d79f8f d9dmzv da0xc1 ducb3m e5sggl e68ah6 e7p18s ead1j5 ezijz2 fakh1z fhlcsz g0idcv g2gwvl g55kv0 g5l4l5 gj8koa h9fnuw hdid52 hep6tx hhid6r hn884m ho77b0 insleq ishl0z ix98yu j2yick j36lss jacwfz jb11ir jf78yf jgwd3t kb5cy7 kcnplx kktabj kpre0b kxb7rl l0bf1r l2uqn0 l8uyky le51jr ljkaix lmhq5u lpuw4n ltej1d m33ncm m6lrzh m7megl mxqfqf n2y1sz n8z7wn nkczr4 nvdq13 nyx49k o5c3bi o9xue8 ojhi4d olkhhj p8mv7y pndvtv pv186d pzvqia q2onbs qb642u qgv2ps qj09a4 qlcpd3 qnpuji qupfcz qze7a5 r33a9r r94h6k rnwhx7 rq781m rumaj7 rxvhr8 sbxf89 smeboc snz3i3 sy6e4t t39rtv t9h6py tpucps tw7khr u2qog0 u4ft9b ud3q9f ugnmql upxpu2 uwqevh uxzdy1 v5rtdx va1z9a vaxin7 vfm16p vp11x8 vrtgqi vyz88p vz7mra w1ehyj w4jajo w5kzik w9wdzl wgda3x wqhei5 wqivoy wz58bn x5z1rn xfbjdb xpf5cp xqo47c y39edp y8nen8 yhl7ng yp0ffl yrt5kn yz5yib z6kilb zficc7 zgvzu8 ztzahc'.split(' '));
+let NEURAL = true; try{ NEURAL = localStorage.getItem('neural') !== '0'; }catch(e){}
+const fnv = t => { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++){ h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(36); };
+function neuralUrl(txt){ if (!NEURAL) return null; const h = fnv(txt); return VOZES.has(h) ? 'vozes/'+h+'.mp3' : null; }
+function prefetch(url){ try{ if (url) fetch(url).catch(()=>{}); }catch(e){} }
+function playClip(src, onend, text){
+  let done = false, guard = 0; const fin = () => { if (!done){ done = true; clearTimeout(guard); onend && onend(); } };
+  const fail = () => { if (done) return; done = true; clearTimeout(guard); if (text) speak(text, onend); else onend && onend(); };   // sem o arquivo: voz do aparelho
+  try{ const isBlob = typeof src !== 'string', url = isBlob ? URL.createObjectURL(src) : src;
+    if (!narrAudio){ narrAudio = new Audio(); narrAudio.setAttribute('playsinline',''); }   // um só elemento: no iPhone ele continua liberado depois do primeiro toque
+    const a = narrAudio; a.pause(); a.onended = a.onerror = a.onplaying = null; a.src = url;
+    a.onended = () => { if (isBlob) URL.revokeObjectURL(url); setTimeout(fin,300); }; a.onerror = fail;
+    a.onplaying = () => { if (text && /[—–]/.test(text) && S && S.last && S.last[0]){ TALKER = S.last[0]; TALK_UNTIL = clockLive() + (isFinite(a.duration) ? a.duration*1000 : 600 + text.length*70); } };
+    a.play().catch(fail); guard = setTimeout(fin, 30000); }catch(e){ fail(); }
 }
 const STARTERS = [
  ['🐈','Gato no espaço',['Era uma vez um gato que morava na cidade.','Um dia ele entrou num foguete e voou para o espaço.','Lá ele encontrou um alien muito feliz.','Os dois dançaram juntos perto da lua.']],
@@ -1756,7 +1780,10 @@ $('starters').insertAdjacentHTML('beforeend', SONGS.map((s,i)=>`<button type="bu
 function playLines(lines, id){
   const tok = ++demoTok; newStory(true); hideWelcome(); const clips = id && NARR[id];
   let i = 0; const next = () => { if (tok!==demoTok || i>=lines.length || !story || story.demo!==true) return; const k = i, l = lines[i++], t = l[0]==='§', txt = t ? l.slice(1) : l;
-    addText(txt, false, t); if (clips && clips[k]) playClip(clips[k], next); else speak(txt, next); };
+    const clip = (clips && clips[k]) || neuralUrl(txt);
+    addText(txt, false, t); if (story && story.items.length) story.items[story.items.length-1].clip = clip || null;
+    if (i < lines.length && !(clips && clips[i])) prefetch(neuralUrl(lines[i].replace(/^§/,'')));
+    if (clip) playClip(clip, next, txt); else speak(txt, next); };
   next();
 }
 function storyLines(st){ const L = st[2]; return typeof L==='string' ? splitSentences(L).map((x,i)=>i===0 ? '§'+x : x) : L; }
@@ -2007,6 +2034,9 @@ function renderVoices(){
   $('voiceList').innerHTML = row('', '⭐ Automática (agora: '+best.name.replace(/[<>&]/g,'')+')', !VOICE_NAME) + vs.map(v=>row(v.name.replace(/"/g,''), v.name.replace(/[<>&]/g,'')+(v.localService?'':' · online'), VOICE_NAME===v.name)).join('');
 }
 $('voiceBtn').onclick = () => { audio(); renderVoices(); $('welcome').hidden = true; $('voiceOver').hidden = false; };
+$('neuralOn').checked = NEURAL;
+$('neuralOn').onchange = ev => { NEURAL = ev.target.checked; try{ localStorage.setItem('neural', NEURAL ? '1' : '0'); }catch(e){} };
+$('neuralTry').onclick = ev => { ev.preventDefault(); const l = storyLines(STARTERS[0])[0].replace(/^§/,''), h = fnv(l); try{ speechSynthesis.cancel(); }catch(e){} if (VOZES.has(h)) playClip('vozes/'+h+'.mp3', null, l); };
 $('voiceDone').onclick = () => { $('voiceOver').hidden = true; if (!story) $('welcome').hidden = false; };
 $('voiceList').addEventListener('change', ev => { if (ev.target.name==='voz'){ VOICE_NAME = ev.target.value; try{ localStorage.setItem('voz', VOICE_NAME); }catch(e){} } });
 $('voiceList').addEventListener('click', ev => { const b = ev.target.closest('button[data-try]'); if (!b) return; ev.preventDefault();
