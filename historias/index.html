@@ -4,6 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#173a16">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icone-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Histórias">
 <title>Conta que Eu Desenho</title>
 <style>
 /* Tela única: cabeçalho com o que a cena entendeu, palco desenhado em canvas, botões grandes embaixo. */
@@ -66,6 +70,7 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-a
 .ntext{font-size:1.25rem;font-weight:800;line-height:1.35;margin-top:4px}
 #narrRec.on{background:#e8473a;color:#fff;box-shadow:0 4px 0 #b3362b}
 .starters button .rec{font-size:.7rem;color:#c0392b}
+.offbar{height:12px;border-radius:99px;background:#e9f3e2;margin-top:8px;overflow:hidden}.offbar div{height:100%;width:0;background:#2e7d32;transition:none}
 .starters button .lng{font-size:.7rem;color:#1f5121;font-weight:700}
 .starters button.longa{background:#fff6fb;border-color:#f3c3da}
 .starters button.ingles{background:#f1f6ff;border-color:#b9cff3}
@@ -140,6 +145,7 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-a
           <button class="second" id="peopleBtn" type="button">📸 Fotos da família</button>
           <button class="second" id="narrBtn" type="button">🎙️ Gravar narração</button>
           <button class="second" id="voiceBtn" type="button">🔊 Escolher voz</button>
+          <button class="second" id="offBtn" type="button">📥 Usar sem internet</button>
         </div>
         <p class="credit">Livros 📕 e 🦢: Coleção Conta pra Mim, MEC (2020), licença CC BY 4.0. Chapeuzinho Vermelho, texto de Rosana Mont’Alvernee; O Patinho Feio, texto de Marismar Borém; palavras dos livros Bichos, Coisas e Lugares e Comparar as Coisas (Equipe Sealf/MEC). 🐰 Reconto livre de A história de Pedro Coelho, de Beatrix Potter (1902, domínio público). 🐷🐻🍭🐔🐭🕊️👸🐟 Histórias da escola, da casa e da fazenda escritas para a página. Recontos livres de contos populares, fábulas (Esopo, Irmãos Grimm) e lendas do folclore brasileiro, de domínio público. 🎵 Cantigas de roda tradicionais (domínio público). Palavras novas inspiradas na Biblioteca Virtual da rede municipal de Quintana (SP). Os desenhos aqui são feitos pela página.</p>
       </div>
@@ -197,6 +203,17 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-a
         <div id="voiceList" class="vlist"></div>
         <div class="small" style="margin-top:8px">Dica: no iPhone, baixe a voz <b>Luciana (Premium)</b> em Ajustes › Acessibilidade › Conteúdo Falado › Vozes › Português (Brasil). No computador, o navegador Edge tem vozes “Natural” muito boas.</div>
         <div class="row" style="margin-top:12px"><button class="pill alt" id="voiceDone" type="button">Pronto</button></div>
+      </div>
+    </div>
+    <div class="over" id="offOver" hidden>
+      <div class="card people">
+        <h2>📥 Usar sem internet</h2>
+        <div class="small">As histórias que vocês escutam já ficam guardadas neste aparelho. Para viajar ou ficar sem internet, baixe tudo de uma vez: todas as histórias, vozes e cenários.</div>
+        <div class="small" id="offInfo" style="margin-top:10px;font-weight:700">Verificando…</div>
+        <div class="offbar"><div id="offFill"></div></div>
+        <div class="small" style="margin-top:8px">Sem internet funcionam: histórias prontas, inglês com massinha, cantigas, “Cadê?”, tocar nos bichos e colorir. <b>O microfone precisa de internet.</b></div>
+        <div class="small" style="margin-top:6px">No iPhone: abra no Safari, toque em <b>Compartilhar › Adicionar à Tela de Início</b>. Vira um ícone como um aplicativo e o iPhone guarda melhor.</div>
+        <div class="row" style="margin-top:12px;gap:8px"><button class="pill" id="offGo" type="button">📥 Baixar tudo</button><button class="pill alt" id="offDone" type="button">Fechar</button></div>
       </div>
     </div>
     <div class="over" id="narrOver" hidden>
@@ -1942,6 +1959,34 @@ function storyLines(st){ const L = st[2]; return typeof L==='string' ? splitSent
 function splitSentences(text){
   return (text.replace(/\s+/g,' ').match(/[^.!?…]+(?:[.!?…]+["”»’]?|$)/g) || []).map(x=>x.trim()).filter(x=>x.length>1);
 }
+
+/* ---------- modo sem internet: guarda a página, vozes e fundos no aparelho ---------- */
+const MEDIA_CACHE = 'cqed-media-v1';
+if ('serviceWorker' in navigator && location.protocol === 'https:' || location.hostname === 'localhost'){ try{ navigator.serviceWorker && navigator.serviceWorker.register('sw.js').catch(()=>{}); }catch(e){} }
+function offFiles(){ return [...VOZES].map(h=>'vozes/'+h+'.mp3').concat(Object.values(BG_FILES)).map(u => new URL(u, location.href).href); }
+async function offStatus(){
+  const all = offFiles(); let have = 0;
+  try{ const c = await caches.open(MEDIA_CACHE), keys = new Set((await c.keys()).map(r=>r.url)); have = all.filter(u=>keys.has(u)).length; }catch(e){ $('offInfo').textContent = 'Este navegador não deixa guardar para usar sem internet.'; $('offGo').disabled = true; return {all, have:0}; }
+  $('offFill').style.width = (have/all.length*100).toFixed(1)+'%';
+  $('offInfo').textContent = have >= all.length ? '✅ Tudo guardado! Todas as histórias funcionam sem internet.' : `Guardado: ${have} de ${all.length} arquivos (${Math.round(have/all.length*100)}%).`;
+  $('offGo').disabled = have >= all.length; return {all, have};
+}
+let offRunning = false;
+async function offDownload(){
+  if (offRunning) return; offRunning = true; $('offGo').disabled = true;
+  try{ if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); }catch(e){}
+  try{ const c = await caches.open(MEDIA_CACHE), keys = new Set((await c.keys()).map(r=>r.url)), todo = offFiles().filter(u=>!keys.has(u)), total = offFiles().length; let done = total - todo.length, fail = 0;
+    const work = async () => { while (todo.length){ const u = todo.shift(); try{ const r = await fetch(u, {cache:'no-store'}); if (r.ok) await c.put(u, r); else fail++; }catch(e){ fail++; } done++;
+      $('offFill').style.width = (done/total*100).toFixed(1)+'%'; $('offInfo').textContent = `Baixando… ${done} de ${total}`; } };
+    await Promise.all([work(), work(), work(), work(), work(), work()]);
+    if (fail) $('offInfo').textContent = `Faltaram ${fail} arquivos (internet caiu?). Toque em Baixar tudo de novo.`; else await offStatus();
+  }catch(e){ $('offInfo').textContent = 'Não consegui guardar (pouco espaço no aparelho?).'; }
+  offRunning = false; if (!$('offInfo').textContent.startsWith('✅')) $('offGo').disabled = false;
+}
+$('offBtn').onclick = () => { $('welcome').hidden = true; $('offOver').hidden = false; offStatus(); };
+$('offDone').onclick = () => { $('offOver').hidden = true; if (!story) $('welcome').hidden = false; };
+$('offGo').onclick = () => offDownload();
+window.addEventListener('offline', () => tip('Sem internet: as histórias prontas continuam funcionando. O microfone precisa de internet.', 7000));
 
 /* modo de teste (?debug): mostra o estado da cena para os testes automáticos */
 if (/[?&]debug/.test(location.search)) window.__dbg = () => S && ({set:S.set, time:S.time, wx:S.wx, sent:S.sent, ents:S.ents.map(e=>({k:e.key, l:e.label, ch:e.char, born:Math.round(e.born), seen:e.seen, mood:e.mood, tint:e.tint||null}))});
