@@ -32,7 +32,7 @@ button{cursor:pointer}
 
 .wrap{min-height:0}
 .stage{position:relative;height:100%;min-height:220px;border-radius:22px;overflow:hidden;background:#9fd6f5;box-shadow:0 10px 36px rgba(0,0,0,.35)}
-canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 
 .over{position:absolute;inset:0;display:grid;place-items:center;padding:14px;overflow:auto;z-index:5}
 .card{background:rgba(255,253,246,.95);color:#1d3320;border-radius:26px;padding:20px 20px 22px;max-width:560px;width:100%;text-align:center;box-shadow:0 18px 50px rgba(10,30,10,.35)}
@@ -138,7 +138,7 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
           <button class="second" id="narrBtn" type="button">🎙️ Gravar narração</button>
           <button class="second" id="voiceBtn" type="button">🔊 Escolher voz</button>
         </div>
-        <p class="credit">Livros 📕 e 🦢: Coleção Conta pra Mim, MEC (2020), licença CC BY 4.0. Chapeuzinho Vermelho, texto de Rosana Mont’Alvernee; O Patinho Feio, texto de Marismar Borém; palavras dos livros Bichos, Coisas e Lugares e Comparar as Coisas (Equipe Sealf/MEC). 🐰 Reconto livre de A história de Pedro Coelho, de Beatrix Potter (1902, domínio público). 🐷🐻🍭🐔🐭🕊️👸🐟 Recontos livres de contos populares, fábulas (Esopo, Irmãos Grimm) e lendas do folclore brasileiro, de domínio público. 🎵 Cantigas de roda tradicionais (domínio público). Palavras novas inspiradas na Biblioteca Virtual da rede municipal de Quintana (SP). Os desenhos aqui são feitos pela página.</p>
+        <p class="credit">Livros 📕 e 🦢: Coleção Conta pra Mim, MEC (2020), licença CC BY 4.0. Chapeuzinho Vermelho, texto de Rosana Mont’Alvernee; O Patinho Feio, texto de Marismar Borém; palavras dos livros Bichos, Coisas e Lugares e Comparar as Coisas (Equipe Sealf/MEC). 🐰 Reconto livre de A história de Pedro Coelho, de Beatrix Potter (1902, domínio público). 🐷🐻🍭🐔🐭🕊️👸🐟 Histórias da escola, da casa e da fazenda escritas para a página. Recontos livres de contos populares, fábulas (Esopo, Irmãos Grimm) e lendas do folclore brasileiro, de domínio público. 🎵 Cantigas de roda tradicionais (domínio público). Palavras novas inspiradas na Biblioteca Virtual da rede municipal de Quintana (SP). Os desenhos aqui são feitos pela página.</p>
       </div>
     </div>
 
@@ -304,7 +304,9 @@ const LEX = [
  ['lanterna','🔦','lanterna','8'],['fogueira','🔥','fogueira fogo','10'],['barraca','⛺','barraca tenda','18'],['cama','🛏️','cama','16'],
  ['trator','🚜','trator','16'],['milho','🌽','milho','8'],['pedra','🪨','pedra','8'],['cesta','🧺','cesta cestinha','9'],['vinho','🧃','vinho','8'],['óculos','👓','oculos','7'],
  ['riacho','🏞️','riacho riachinho','20'],['cerejeira','@cherry','cerejeira','26'],
- ['Saci','@p_saci','saci sacizinho','c17n'],['alecrim','🌿','alecrim','8'],['limão','🍋','limao','7'],['limoeiro','@tree','limoeiro jacaranda','26'],['bandeira','🚩','bandeira','10'],['polícia','👮','policia policial','c16'],['quartel','🏰','quartel','24'],
+ ['Saci','@p_saci','saci sacizinho','c17n'],['bombeiro','@p_bombeiro','bombeiro bombeira','c22'],['caminhão','🚒','caminhao','20'],['escova de dente','🪥','escovadedente escova','7'],
+ ['vacina','💉','vacina injecao','7'],['soja','🌱','soja muda broto','7'],['lanche','🥪','lanche sanduiche merenda','7'],['mochila','🎒','mochila','9'],['dente','🦷','dente dentinho','7'],
+ ['bolha','🫧','bolha espuma sabao','7'],['parabéns','🎉','parabens festa','10'],['vela','🕯️','vela velinha','7'],['alecrim','🌿','alecrim','8'],['limão','🍋','limao','7'],['limoeiro','@tree','limoeiro jacaranda','26'],['bandeira','🚩','bandeira','10'],['polícia','👮','policia policial','c16'],['quartel','🏰','quartel','24'],
  ['mula sem cabeça','@mula','mulasemcabeca mula','c20'],['boto','@boto','boto','cw19'],['rapaz','@p_rapaz','rapaz moco','c22'],
  ['Naiá','@p_naia','naia','c17n'],['vitória-régia','@vitoria','vitoriaregia','cw18'],['Caipora','@p_caipora','caipora','c17n'],['uirapuru','@uirapuru','uirapuru','cf9n'],['Curupira','@p_curupira','curupira','c17n'],['Iara','@p_iara','iara','cw20n'],['Boitatá','@boitata','boitata','c24n'],
  ['redemoinho','🌪️','redemoinho','16'],['onça','🐆','onca jaguar','c16'],['pegada','🐾','pegada pegadas','6'],['anel','💍','anel','6'],['canoa','🛶','canoa','14'],['pica-pau','🐦','picapau','cf8'],
@@ -345,7 +347,7 @@ LEX.forEach(([label,em,words,flags]) => {
     plurals(w).forEach(p => { if (!WORD[p]) WORD[p] = {key,plural:true}; });
   });
 });
-const PHRASES = [['mula sem cabeca','mulasemcabeca'],['vitoria regia','vitoriaregia'],['boto cor de rosa','boto'],['porco do mato','porco'],['porcos do mato','porcos'],['festa junina','festa'],['de fogo','flamejante'],['como fogo','flamejante'],['mae d agua','iara'],['mae dagua','iara'],['pica pau','picapau'],['rato da cidade','ratodacidade'],['rato do campo','rato'],['beija flor','beijaflor'],['guarda chuva','guardachuva'],['fada ma','bruxa'],['peixe dourado','peixe'],['peixe encantado','peixe'],['toda a corte','todos'],['casa de palha','casadepalha'],['casa de madeira','casademadeira'],['casa de tijolos','casadetijolos'],['casa de tijolo','casadetijolos'],['casa de doces','casadedoces'],['casa de doce','casadedoces'],['casa feita de doces','casadedoces'],['cachinhos dourados','cachinhos'],['papai urso','urso grande'],['mamae ursa','ursa'],['bebe urso','ursinho pequeno'],['galinha ruiva','galinha'],['mamae coelha','coelha'],['mae coelha','coelha'],['seu gregorio','fazendeiro'],['senhor gregorio','fazendeiro'],['estrela do mar','estreladomar'],['urso de pelucia','ursinho'],['chave de fenda','chavedefenda'],['dor de barriga','doente'],['aves de pescocos longos','cisnes'],['patinho feio','patinhofeio'],['pato feio','patinhofeio'],['patinho cinzento','patinhofeio'],['dente de leao','flordente'],['chapeuzinho vermelho','chapeuzinho'],['la fora','lafora'],['para fora','lafora'],['fora da casa','lafora'],
+const PHRASES = [['ficaram amigos','ficaramamigos'],['ficaram amigas','ficaramamigos'],['ficamos amigos','ficaramamigos'],['ficaram muito amigos','ficaramamigos'],['mamae dinossauro','outro dinossauro grande'],['dinossauro bebe','dinossauro pequeno'],['adesivo de estrela','adesivo'],['escova de dente','escovadedente'],['escova de dentes','escovadedente'],['caminhao de bombeiro','caminhao'],['mula sem cabeca','mulasemcabeca'],['vitoria regia','vitoriaregia'],['boto cor de rosa','boto'],['porco do mato','porco'],['porcos do mato','porcos'],['festa junina','festa'],['de fogo','flamejante'],['como fogo','flamejante'],['mae d agua','iara'],['mae dagua','iara'],['pica pau','picapau'],['rato da cidade','ratodacidade'],['rato do campo','rato'],['beija flor','beijaflor'],['guarda chuva','guardachuva'],['fada ma','bruxa'],['peixe dourado','peixe'],['peixe encantado','peixe'],['toda a corte','todos'],['casa de palha','casadepalha'],['casa de madeira','casademadeira'],['casa de tijolos','casadetijolos'],['casa de tijolo','casadetijolos'],['casa de doces','casadedoces'],['casa de doce','casadedoces'],['casa feita de doces','casadedoces'],['cachinhos dourados','cachinhos'],['papai urso','urso grande'],['mamae ursa','ursa'],['bebe urso','ursinho pequeno'],['galinha ruiva','galinha'],['mamae coelha','coelha'],['mae coelha','coelha'],['seu gregorio','fazendeiro'],['senhor gregorio','fazendeiro'],['estrela do mar','estreladomar'],['urso de pelucia','ursinho'],['chave de fenda','chavedefenda'],['dor de barriga','doente'],['aves de pescocos longos','cisnes'],['patinho feio','patinhofeio'],['pato feio','patinhofeio'],['patinho cinzento','patinhofeio'],['dente de leao','flordente'],['chapeuzinho vermelho','chapeuzinho'],['la fora','lafora'],['para fora','lafora'],['fora da casa','lafora'],
  ['fora da casinha','lafora'],['la dentro','ladentro'],['saiu correndo','foiembora'],['nunca mais voltou','foiembora'],['lobo mau','lobo malvado'],['fundo do mar','fundodomar'],['debaixo d agua','fundodomar'],['embaixo d agua','fundodomar'],['arco iris','arcoiris'],
  ['por do sol','pordosol'],['todo mundo','todos'],['foi embora','foiembora'],['foram embora','foiembora'],['dentro de casa','quarto'],
  ['tempo bom','tempobom'],['super heroi','heroi'],['espaco sideral','espaco'],['os dois','todos'],['as duas','todos']];
@@ -353,7 +355,7 @@ const SETW = {floresta:'floresta',mata:'floresta',bosque:'floresta',selva:'flore
  fundodomar:'fundo',submarino:'fundo',espaco:'espaco',planeta:'espaco',galaxia:'espaco',universo:'espaco',cidade:'cidade',rua:'cidade',predio:'cidade',predios:'cidade',
  fazenda:'fazenda',sitio:'fazenda',roca:'fazenda',curral:'fazenda',celeiro:'fazenda',castelo:'castelo',reino:'castelo',palacio:'castelo',
  montanha:'montanha',montanhas:'montanha',serra:'montanha',deserto:'deserto',gelo:'gelo',polo:'gelo',iglu:'gelo',geleira:'gelo',
- quarto:'casa',sala:'casa',cozinha:'casa',jardim:'jardim',parque:'jardim',praca:'jardim',campo:'campo',campos:'campo',lagoa:'lago',aldeia:'lago',pasto:'fazenda',rio:'lago',circo:'circo',picadeiro:'circo',horta:'horta',pomar:'horta',plantacao:'horta',acampamento:'floresta',lago:'lago',lagoa:'lago',lagoas:'lago',lagos:'lago'};
+ quarto:'casa',sala:'casa',cozinha:'casa',jardim:'jardim',parque:'jardim',praca:'jardim',campo:'campo',campos:'campo',banheiro:'casa',sala:'casa',lagoa:'lago',aldeia:'lago',pasto:'fazenda',rio:'lago',circo:'circo',picadeiro:'circo',horta:'horta',pomar:'horta',plantacao:'horta',acampamento:'floresta',lago:'lago',lagoa:'lago',lagoas:'lago',lagos:'lago'};
 const NUM = {um:1,uma:1,num:1,numa:1,outro:1,outra:1,dois:2,duas:2,tres:3,quatro:4,cinco:5,seis:5,uns:3,umas:3,alguns:3,algumas:3,
  muitos:5,muitas:5,bando:4,varios:5,varias:5,mil:5,cem:5};
 const NEG = new Set(['nenhum','nenhuma','sem','nem']);
@@ -906,6 +908,7 @@ function drawPerson(o){ return g => {
   if (o.hat==='gorro'){ g.beginPath(); g.moveTo(cx-r*.95,hy-r*.45); g.quadraticCurveTo(cx-r*.2,hy-r*1.6,cx+r*1.1,hy-r*1.75); g.quadraticCurveTo(cx+r*.5,hy-r*1.05,cx+r*.95,hy-r*.45); g.closePath(); fs_(g,lgr(g,hy-r*1.8,hy,'#ff4d4d','#c41e1e')); g.beginPath(); g.arc(cx+r*1.12,hy-r*1.75,r*.18,0,TAU); fs_(g,'#ffffff',1.2); }
   if (o.hat==='chapeu'){ g.beginPath(); g.ellipse(cx,hy-r*.62,r*1.45,r*.3,0,0,TAU); fs_(g,'#ffffff'); g.beginPath(); g.roundRect(cx-r*.75,hy-r*1.45,r*1.5,r*.85,r*.3); fs_(g,'#ffffff'); g.beginPath(); g.rect(cx-r*.75,hy-r*.86,r*1.5,r*.2); fs_(g,'#e85a8a',1); }
   if (o.hat==='faixa'){ g.beginPath(); g.rect(cx-r*1.02,hy-r*.62,r*2.04,r*.26); fs_(g,'#d93a2b',1.2); g.save(); g.translate(cx+r*.75,hy-r*.6); g.rotate(.35); g.beginPath(); g.ellipse(0,-r*.45,r*.14,r*.5,0,0,TAU); fs_(g,'#ffcf3f',1); g.restore(); }
+  if (o.hat==='capacete'){ g.beginPath(); g.arc(cx,hy-r*.35,r*1.05,Math.PI,0); g.closePath(); fs_(g,lgr(g,hy-r*1.4,hy,'#ffe14d','#f0b400')); g.beginPath(); g.ellipse(cx,hy-r*.3,r*1.35,r*.22,0,0,TAU); fs_(g,'#f0b400'); g.beginPath(); g.roundRect(cx-r*.25,hy-r*1.2,r*.5,r*.55,r*.1); fs_(g,'#c41e1e',1); }
   if (o.hat==='palha'){ g.beginPath(); g.ellipse(cx,hy-r*.6,r*1.6,r*.32,0,0,TAU); fs_(g,'#e8c35a'); g.beginPath(); g.roundRect(cx-r*.75,hy-r*1.4,r*1.5,r*.85,r*.3); fs_(g,'#f0cf6a'); g.beginPath(); g.rect(cx-r*.75,hy-r*.8,r*1.5,r*.18); fs_(g,'#c94235',1); }
   if (o.hat==='coroa'){ g.beginPath(); g.moveTo(cx-r*.7,hy-r*.75); g.lineTo(cx-r*.75,hy-r*1.35); g.lineTo(cx-r*.38,hy-r*1.02); g.lineTo(cx,hy-r*1.5); g.lineTo(cx+r*.38,hy-r*1.02); g.lineTo(cx+r*.75,hy-r*1.35); g.lineTo(cx+r*.7,hy-r*.75); g.closePath(); fs_(g,'#ffcf3f'); dots(g,[[cx,hy-r*.95,r*.1]],'#e8392c'); }
   if (o.hat==='bruxa'){ g.beginPath(); g.ellipse(cx,hy-r*.7,r*1.5,r*.3,0,0,TAU); fs_(g,'#3d2a5c'); g.beginPath(); g.moveTo(cx-r*.85,hy-r*.75); g.lineTo(cx+r*.35,hy-r*2.4); g.lineTo(cx+r*.85,hy-r*.75); g.closePath(); fs_(g,'#4b3470'); g.beginPath(); g.rect(cx-r*.8,hy-r*1.0,r*1.6,r*.2); fs_(g,'#9b6be0',1); }
@@ -935,6 +938,7 @@ const PEOPLE = {
   rapaz:    {adult:1,skin:'#d9a07a',hair:'short',hairColor:'#1f1410',shirt:'#ffffff',sleeve:'#ffffff',buttons:1,bottom:'pants',bottomColor:'#f4f1ea',shoes:'#ffffff',hat:'chapeu'},
   naia:     {skin:'#c98a5a',hair:'long',hairColor:'#1f1410',brow:'#1f1410',shirt:'#f2a65a',bottom:'skirt',bottomColor:'#8a5a2c',shoes:'#c98a5a',hat:'faixa'},
   caipora:  {skin:'#9a6040',hair:'long',hairColor:'#c4361e',brow:'#8a2a14',shirt:'#5aa469',bottom:'shorts',bottomColor:'#3f7a3a',shoes:'#9a6040'},
+  bombeiro: {adult:1,skin:'#e9b98f',hair:'short',hairColor:'#3a2414',shirt:'#d93a2b',straps:'#ffd23f',belt:'#ffd23f',bottom:'pants',bottomColor:'#b22a1f',shoes:'#2b1d16',hat:'capacete'},
   fazendeiro:{adult:1,skin:'#efc29c',hair:'short',hairColor:'#9a9aa2',beard:'#c8c8d0',shirt:'#e9d8a6',straps:'#3d6fc0',bottom:'pants',bottomColor:'#3d6fc0',shoes:'#5a3a1a',hat:'palha'},
   fada:     {skin:'#f6d0b4',hair:'short',bun:1,hairColor:'#f2c14e',shirt:'#9fe3c7',bottom:'dress',shoes:'#9fe3c7',wings:1},
 };
@@ -1160,6 +1164,8 @@ function drawEnt(c,e,W,H,u,T,alpha){
     else { sc = Math.max(0,backOut(k)); a *= clamp(k*3); } }
   const swimNow = e.swim && (SET[S.set].water || SET[S.set].pond), floatNow = e.swim && SET[S.set].pond;
   { const ky = (T-e.y.t0)/e.y.dur; if (ky>0 && ky<1 && Math.abs(e.y.to-e.y.from)>1) oy -= Math.sin(Math.PI*ky)*size*.22; }   // pulinho ao mudar de lugar
+  if (e.char && !e.fly && !swimNow){ sc *= 1 + .018*Math.sin(T/1700*TAU+ph); }   // respira
+  if (e.char && T-e.born > 3000){ const cyc = (T + e.id*2711) % 9000; if (cyc < 600){ oy -= Math.sin(cyc/600*Math.PI)*size*.08; } else if (cyc > 4500 && cyc < 4900){ rot += Math.sin((cyc-4500)/400*TAU)*5*DEG; } }   // de vez em quando dá um pulinho ou balança
   if (e.fly || swimNow) oy += -Math.sin(T/2600*TAU+ph)*size*.06;
   else oy += -Math.max(0,Math.sin(T/3200*TAU+ph))*size*.03;
   switch (e.mood){
@@ -1617,6 +1623,15 @@ const STARTERS = [
  ['🪷','A Vitória-Régia',['§A Vitória-Régia','Na aldeia perto do lago vivia uma menina chamada Naiá.','Toda noite, Naiá olhava a lua e sonhava em brilhar como ela.','Uma noite, Naiá viu a lua refletida no lago.','A lua ficou encantada com Naiá e quis dar um presente para ela.','Então Naiá virou uma vitória-régia, a flor mais linda do lago.','De dia, a vitória-régia abre as pétalas brancas e cor-de-rosa.','E de noite, ela fica feliz, olhando a lua lá no céu.']],
  ['🐗','A Caipora',['§A Caipora','Na mata mora a Caipora, que cuida dos bichos.','Ela anda montada num porco do mato e tem cabelo vermelho.','A Caipora conhece todos os bichos: a onça, a arara e o macaco.','Um dia, um caçador quis pegar os bichos da mata.','A Caipora assobiou bem alto, e o caçador se perdeu.','O caçador ficou com medo e foi embora.','E a Caipora e os bichos dançaram juntos, muito felizes.']],
  ['🎶','O Uirapuru',['§O Uirapuru','Na floresta mora o uirapuru, um passarinho pequeno.','Quando o uirapuru canta, a floresta inteira fica quietinha para ouvir.','O macaco e a onça param para escutar.','Até as folhas param de balançar.','Dizem que quem ouve o uirapuru fica feliz o dia inteiro.','E o uirapuru cantou, cantou, e todos ficaram felizes.']],
+ ['🏫','Primeiro dia na escola',['§Primeiro dia na escola','Hoje é o primeiro dia da Maria na escola.','A mamãe arrumou a mochila com um lanche gostoso.','Na escola, a Maria ficou com um pouquinho de medo.','A professora sorriu e disse: — Bem-vinda, Maria!','Uma menina chegou perto e perguntou: — Quer brincar comigo?','As duas brincaram de bola no recreio e ficaram felizes.','No fim do dia, a Maria contou para a mamãe: — Eu fiz uma amiga!']],
+ ['🪥','Hora de escovar os dentes',['§Hora de escovar os dentes','De noite, depois do jantar, o menino foi para o banheiro.','Ele pegou a escova de dente e fez muita espuma.','Escova em cima, escova embaixo, escova no cantinho!','Os dentes ficaram brilhando como estrelas.','O menino sorriu feliz para a mamãe.','Depois ele foi para a cama e dormiu.']],
+ ['🩺','A visita ao médico',['§A visita ao médico','A menina estava com tosse e um pouco doente.','O papai levou a menina ao hospital.','O médico era muito simpático e escutou o coração dela.','— Você vai tomar um remédio e logo vai ficar boa! — disse o médico.','A menina foi corajosa e ganhou um adesivo de estrela.','Dias depois, ela já estava pulando feliz no jardim.']],
+ ['🌙','O medo do escuro',['§O medo do escuro','De noite, no quarto, o menino ficou com medo do escuro.','A mamãe trouxe uma lanterna e o ursinho.','Juntos, eles olharam pela janela e viram a lua e as estrelas.','— O escuro é só a noite descansando — disse a mamãe.','O menino abraçou o ursinho e ficou calmo.','E dormiu feliz até de manhã.']],
+ ['🤝','Aprendendo a dividir',['§Aprendendo a dividir','No parque, o menino tinha uma bola nova.','Uma menina chegou e quis brincar também.','O menino ficou bravo: — A bola é minha!','A menina ficou triste e sentou sozinha.','Então o menino pensou e disse: — Vamos jogar juntos?','Os dois brincaram a tarde inteira e ficaram muito felizes.']],
+ ['🦕','O dinossauro perdido',['§O dinossauro perdido','Na floresta, um menino achou um ovo enorme.','O ovo quebrou e saiu um dinossauro bebê!','O dinossauro estava perdido e chorava.','O menino e o dinossauro procuraram a mamãe dele pela floresta.','Perto das montanhas, encontraram a mamãe dinossauro, grande e verde.','O dinossauro pulou feliz e todos ficaram amigos.']],
+ ['🚒','Os bombeiros',['§Os bombeiros','Na cidade, um gatinho subiu numa árvore alta e ficou com medo.','A menina chamou os bombeiros.','O caminhão de bombeiro chegou bem rápido.','O bombeiro subiu na escada e pegou o gatinho.','O gatinho ficou feliz e a menina abraçou o bombeiro.','— Obrigada, bombeiro! — disse a menina.']],
+ ['🎂','O aniversário da Maria',['§O aniversário da Maria','Hoje é o aniversário da Maria!','Em casa, a mamãe e o papai encheram muitos balões.','A vovó trouxe um bolo com velinhas.','Os amigos chegaram com presentes.','Todo mundo cantou parabéns e a Maria soprou as velinhas.','E a festa terminou com todo mundo dançando feliz.']],
+ ['🚜','Um dia na fazenda do papai',['§Um dia na fazenda do papai','De manhã, a Maria foi com o papai para a fazenda.','O papai ligou o trator para plantar a soja.','A Maria deu milho para as galinhas e viu a vaca e o cavalo.','De tarde começou a chover, e o papai ficou feliz: a chuva é boa para a plantação!','Depois da chuva apareceu um arco-íris.','E a Maria voltou para casa sonhando com a colheita.']],
  ['🌈','Chuva no jardim',['Era uma vez uma menina num jardim cheio de flores.','Começou a chover forte e veio uma tempestade.','A menina ficou triste.','Depois apareceu um arco-íris e uma borboleta, e a menina dançou.']],
 ];
 $('starters').innerHTML = STARTERS.map((s,i)=>`<button type="button" data-i="${i}"><span>${s[0]}</span>${s[1]}</button>`).join('');
@@ -1731,9 +1746,45 @@ function entAt(px,py){
   hits.sort((a,b)=>(twv(a.y,T_NOW)-twv(b.y,T_NOW)) || ((a._box[2]-a._box[0])-(b._box[2]-b._box[0]))); return hits[0];
 }
 let game = null;
+/* arrastar com o dedo, ou tocar */
+let drag = null;
+function toWorld(px,py){ const r = cv.getBoundingClientRect(); return [CAM.ox + (px-r.left)/CAM.z, CAM.oy + (py-r.top)/CAM.z]; }
 cv.addEventListener('pointerdown', ev => {
   if (mode==='export') return; audio();
-  const e = entAt(ev.clientX, ev.clientY); if (!e) return;
+  const e = entAt(ev.clientX, ev.clientY);
+  drag = {e, x0:ev.clientX, y0:ev.clientY, moved:false};
+  if (e){ try{ cv.setPointerCapture(ev.pointerId); }catch(_){} }
+});
+cv.addEventListener('pointermove', ev => {
+  if (!drag || !drag.e) return;
+  if (!drag.moved && Math.hypot(ev.clientX-drag.x0, ev.clientY-drag.y0) < 10) return;
+  drag.moved = true; const e = drag.e, W = CAM.W || cv.clientWidth, H = CAM.H || cv.clientHeight, [wx,wy] = toWorld(ev.clientX, ev.clientY);
+  const nx = Math.min(97, Math.max(3, wx/W*100)), ny = Math.min(85, Math.max(2, (1 - wy/H)*100 - (e._hh ? e._hh/H*100*.1 : 0)));
+  const T = clockLive(); e.x = {from:nx,to:nx,t0:T,dur:1}; e.y = {from:ny,to:ny,t0:T,dur:1}; e.fx = (ev.movementX||0) > 0 ? 1 : (ev.movementX||0) < 0 ? -1 : e.fx;
+});
+cv.addEventListener('pointerup', ev => {
+  const d = drag; drag = null; if (!d) return;
+  if (d.moved){ sfx('pop'); return; }
+  tapAt(ev.clientX, ev.clientY, d.e);
+});
+cv.addEventListener('pointercancel', () => { drag = null; });
+function tapScenery(px, py){
+  if (!S || !SET[S.set]) return false;
+  const D = SET[S.set], W = CAM.W || cv.clientWidth, H = CAM.H || cv.clientHeight, u = Math.min(W,H)/100, [wx,wy] = toWorld(px,py), T = clockLive();
+  // sol ou lua: troca o dia e a noite
+  if (!D.fixed){ const sx = CAM.ox + W/CAM.z*.8, sy = CAM.oy + H/CAM.z*((S.time==='tarde'?.46:.14)+.12), r = u*9/CAM.z;
+    if (Math.hypot(wx-sx, wy-sy) < r){ const nt = S.time==='noite' ? 'dia' : 'noite'; setTime(nt, T); renderChips(); sfx('chime'); speakShort(nt==='noite' ? 'Boa noite!' : 'Bom dia!'); return true; } }
+  // árvore: cai uma fruta ou sai um passarinho
+  for (const [em,x,b,sz] of D.d){ if (!/^@(tree|cherry|pine|palm)/.test(em)) continue;
+    const a = ART[em.slice(1)], h = sz*u*1.25*(a.h+4)/140, w = h*(a.w+4)/(a.h+4), cx = W*x/100, by = H*(1-b/100);
+    if (wx > cx-w/2 && wx < cx+w/2 && wy > by-h && wy < by){
+      if (Math.random() < .55){ const f = spawn(ENT[em==='@palm' ? 'banana' : 'maca'], T); f.x = {from:x,to:x,t0:T,dur:1}; const yy = Math.max(3,b-6); f.y = {from:b+20,to:yy,t0:T,dur:700}; f.label = f.label; }
+      else { const bird = spawn(ENT['passaro'], T); bird.x = {from:x,to:Math.min(92,x+20),t0:T,dur:2500}; bird.y = {from:b+15,to:70,t0:T,dur:2500}; }
+      sfx('pop'); return true; } }
+  return false;
+}
+function tapAt(px, py, e){
+  if (!e){ tapScenery(px, py); return; }
   const T = clockLive();
   if (game){
     if (e===game.target){ e.cheer = T; e.say = {text:'Muito bem! ⭐', t0:T}; act(e,'pular',T); sfx('chime'); setTimeout(()=>sfx('chime'),180);
@@ -1742,7 +1793,7 @@ cv.addEventListener('pointerdown', ev => {
     else if (game.target){ e.say = {text:'Eu sou '+art(e)+' '+e.label+'!', t0:T}; act(e,'pular',T); sfx('boing'); speakShort('Esse é '+art(e)+' '+e.label+'. Cadê '+art(game.target)+' '+game.target.label+'?'); }
     return; }
   const t = sayOf(e); e.say = {text:t, t0:T}; act(e, e.fly ? 'voar' : 'pular', T); sfx('pop'); speakShort(t);
-});
+}
 const GAME_SCENES = [
   'Na floresta estavam o Saci, o Curupira, o Boitatá e um macaco.',
   'No rio estavam a Iara, um sapo, um peixe e um pato.',
