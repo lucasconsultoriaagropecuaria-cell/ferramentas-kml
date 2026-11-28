@@ -1093,10 +1093,15 @@ const LEAF = Array.from({length:14},()=>({x:Math.random(),y:Math.random()*.8,v:m
 
 const LCACHE = new Map();
 let LPX = 1.5;   // o cenário fica guardado com mais resolução para a câmera poder chegar perto
+/* fundos pintados (aquarela): se o arquivo do cenário existir, ele substitui o céu e o chão desenhados */
+const BG_FILES = {floresta:'fundos/floresta.webp'};
+const BG = {};
+Object.entries(BG_FILES).forEach(([k,f]) => { const im = new Image(); im.onload = () => { BG[k] = im; LCACHE.clear(); }; im.src = f; });
+function drawCover(c, im, W, H){ const r = Math.max(W/im.width, H/im.height), w = im.width*r, h = im.height*r; c.drawImage(im, (W-w)/2, H-h, w, h); }
 function landLayer(key,W,H){
   const k = key+'|'+Math.round(W)+'|'+Math.round(H)+'|'+LPX; let cv = LCACHE.get(k);
   if (!cv){ cv = document.createElement('canvas'); cv.width = Math.max(1,Math.round(W*LPX)); cv.height = Math.max(1,Math.round(H*LPX));
-    const g = cv.getContext('2d'), save = PX; PX = LPX; g.setTransform(LPX,0,0,LPX,0,0); paintLand(g,W,H,Math.min(W,H)/100,key); PX = save;
+    const g = cv.getContext('2d'), save = PX; PX = LPX; g.setTransform(LPX,0,0,LPX,0,0); if (BG[key]) drawCover(g, BG[key], W, H); else paintLand(g,W,H,Math.min(W,H)/100,key); PX = save;
     LCACHE.set(k,cv); if (LCACHE.size>6) LCACHE.delete(LCACHE.keys().next().value); }
   return cv;
 }
@@ -1219,6 +1224,12 @@ function drawEnt(c,e,W,H,u,T,alpha){
 /* fundo de um cenário: céu, estrelas, sol/lua, nuvens e chão */
 function drawBack(c,W,H,u,T,skyStops,key){
   const D = SET[key], night = S.time==='noite', outdoor = !D.fixed;
+  if (BG[key]){   // fundo pintado: a imagem já tem céu e chão; de noite, estrelas e lua por cima (o tom escuro vem depois)
+    drawLand(c,W,H,u,key,T);
+    const sa = tw('stars', night ? 1 : 0, T);
+    if (sa>.01){ c.fillStyle = '#fff'; STARS.forEach(s => { c.globalAlpha = sa*(.55+.45*Math.sin(T/420+s.p)); c.beginPath(); c.arc(s.x*W,s.y*H*.6,s.r*u*.25+.6,0,TAU); c.fill(); }); c.globalAlpha = 1;
+      emoji(c,'🌙',FULLVIEW ? W*.8 : CAM.ox + W/CAM.z*.8, FULLVIEW ? H*.25 : CAM.oy + H/CAM.z*.34, u*11/(FULLVIEW?1:CAM.z)); }
+    return; }
   c.fillStyle = grad(c,skyStops,0,H); c.fillRect(0,0,W,H);
   const C = SET[S.set], cOut = !C.fixed;   // as transições de luz seguem o cenário atual (evita piscar durante a virada de página)
   const sa = tw('stars',(C.space||(night&&cOut))?1:0,T) * ((D.space||(night&&outdoor))?1:0);
