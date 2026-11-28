@@ -422,7 +422,7 @@ const SET = {
 let S;
 function newScene(seed){
   R = mulberry32(seed);
-  S = {crowd:1,sent:0,sentKeys:new Set(),eaten:new Set(),outSet:'campo',set:'campo',prevSet:null,setT:-1e9,time:'dia',wx:'sol',wxT:-1e9,mood:null,ents:[],ghosts:[],last:[],uid:0,tw:{},
+  S = {crowd:1,sent:0,sentKeys:new Set(),eaten:new Set(),outSet:'campo',set:'campo',prevSet:null,setT:-1e9,time:'dia',wx:'sol',wxT:-1e9,mood:null,moodT:-1e9,moodCol:[0,0,0],focus:null,ents:[],ghosts:[],last:[],uid:0,tw:{},
        sky:{from:null,to:skyStops('campo','dia','sol'),t0:-1e9},subs:[],interim:'',flashIdx:0};
   renderChips();
 }
@@ -606,7 +606,8 @@ function applySentence(s,T){
     else if (e.type==='wx') setWx(e.v,T);
     else {
       const tgt = (all ? S.ents.filter(x=>x.char) : (local || S.last)).filter(x=>S.ents.includes(x)); tgt.forEach(x=>x.seen=S.sent);
-      if (e.type==='mood'){ (all ? tgt : (moodTo||tgt).filter(x=>S.ents.includes(x))).forEach(x=>setMood(x,e.v,T)); S.mood = e.v; sfx(['triste','medo','doente'].includes(e.v) ? 'sad' : 'chime'); }
+      if (e.type==='mood'){ const who = (all ? tgt : (moodTo||tgt).filter(x=>S.ents.includes(x))); who.forEach(x=>setMood(x,e.v,T)); S.mood = e.v; S.moodT = T;
+        if (who.length===1) S.focus = {e:who[0], t:T, d:3600}; sfx(['triste','medo','doente'].includes(e.v) ? 'sad' : 'chime'); }
       else if (e.v==='chegar'){ goers = tgt; }   // o destino costuma vir depois do verbo: resolve no fim da frase
       else if (e.v==='soprar'){ tgt.forEach(x=>{ x.bub = {em:'💨',t0:T,dur:2200}; }); goers = null; blow = true; }
       else if (e.v==='apagar'){ S.ents.filter(x=>x.key==='fogueira').forEach(x=>ghost(x,T,false)); }
@@ -638,6 +639,7 @@ function applyText(text,T,join,title){
   if (S.subs.length>3) S.subs.shift();
   if (title){ renderChips(); return; }   // título do livro: só aparece escrito
   text.split(/[.!?;\n]+|\s+e\s+depois\s+|\s+depois\s+/i).filter(x=>x.trim()).forEach(s=>applySentence(s,T));
+  if (/[—–]/.test(text) && S.last && S.last[0] && S.ents.includes(S.last[0]) && S.ents.filter(x=>x.char).length > 1) S.focus = {e:S.last[0], t:T, d:3000};
   renderChips();
 }
 
@@ -1314,6 +1316,7 @@ function drawBack(c,W,H,u,T,skyStops,key){
   drawLand(c,W,H,u,key,T);
 }
 /* câmera: chega perto quando há poucos personagens, como nas páginas de livro */
+const MOOD_TINT = {medo:[45,25,95,.26], triste:[85,105,135,.24], bravo:[190,40,20,.12], sono:[25,35,90,.18], doente:[120,150,70,.12], feliz:[255,190,80,.09], amor:[255,110,170,.11]};
 function camTarget(W,H,u){
   const ents = S.ents.filter(e=>T_NOW-e.born>0), ch = ents.filter(e=>e.char);
   if (!story || !ch.length) return [1,W/2];
@@ -1323,8 +1326,12 @@ function camTarget(W,H,u){
   const need = Math.max(...ents.map(e=>e.y.to + e.sz*1.5*u/H*100)) + 8;   // topo do personagem mais alto, em % da altura
   z = Math.min(z, 100/need);
   if (SET[S.set].indoor) z = Math.min(z, 1.4);   // dentro de casa, mostra a janela e o quadro
-  z = Math.min(1.8, Math.max(1, Math.round(z*20)/20));
-  let cx = (minx+maxx)/2; cx = Math.min(Math.max(cx, W/(2*z)), W-W/(2*z));
+  let cx = (minx+maxx)/2, zmax = 1.8;
+  const F = S.focus;   // close: emoção forte ou fala de um personagem
+  if (F && S.ents.includes(F.e) && T_NOW >= F.t && T_NOW - F.t < F.d){
+    const zf = Math.min(z + .4, 100/(F.e.y.to + F.e.sz*1.5*u/H*100 + 6), SET[S.set].indoor ? 1.65 : 2.1);
+    if (zf > z){ z = zf; zmax = 2.1; cx = cx*.3 + W*F.e.x.to/100*.7; } }
+  z = Math.min(zmax, Math.max(1, Math.round(z*20)/20)); cx = Math.min(Math.max(cx, W/(2*z)), W-W/(2*z));
   return [z, Math.round(cx/(W*.02))*W*.02];
 }
 let LABELS = [], LWIDTH = new Map();
@@ -1393,6 +1400,10 @@ function render(c,W,H,T){
   else if ((S.wx==='chuva'||S.wx==='nublado') && outdoor) tint = [70,90,110,.18];
   const ta = tw('ta',tint[3],T,1400);
   if (ta>.005){ c.fillStyle = `rgba(${tw('tr',tint[0],T,1400)|0},${tw('tg',tint[1],T,1400)|0},${tw('tb',tint[2],T,1400)|0},${ta})`; c.fillRect(0,0,W,H); }
+  // emoção: medo escurece e esfria, tristeza acinzenta, alegria e amor esquentam; passa sozinho depois de uns 10 s
+  const mk = S.mood && T >= S.moodT && T - S.moodT < 10000 ? MOOD_TINT[S.mood] : null; if (mk) S.moodCol = mk;
+  const ma = tw('ma', mk ? mk[3] : 0, T, 1500), vig = tw('vg', mk && (S.mood==='medo'||S.mood==='triste') ? mk[3] : 0, T, 1500);
+  if (ma>.005){ const mc = S.moodCol; c.fillStyle = `rgba(${mc[0]},${mc[1]},${mc[2]},${ma})`; c.fillRect(0,0,W,H); }
   // personagens e objetos (de trás para a frente)
   const gl = e => e.wipe ? 1300 : (e.quick ? 600 : 1700);
   S.ghosts = S.ghosts.filter(e => T-e.gone < gl(e));
@@ -1412,6 +1423,8 @@ function render(c,W,H,T){
         if (ph<700){ const f = ph<70?ph/70*.75 : ph<140?.1 : ph<210?.6 : .6*(1-(ph-210)/490); c.fillStyle = `rgba(255,255,255,${Math.max(0,f)})`; c.fillRect(0,0,W,H); } } }
   }
   c.restore(); PX = basePX;
+  if (vig > .01){ const g = c.createRadialGradient(W/2,H*.55,Math.min(W,H)*.3,W/2,H*.55,Math.hypot(W,H)*.6);
+    g.addColorStop(0,'rgba(10,8,30,0)'); g.addColorStop(1,`rgba(10,8,30,${Math.min(.55,vig*2)})`); c.fillStyle = g; c.fillRect(0,0,W,H); }   // cantos escuros no medo
   // acabamento de livro: cantos levemente escuros e textura de papel
   if (!FULLVIEW) c.drawImage(paperOverlay(W,H),0,0,W,H);
   // legenda
