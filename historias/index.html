@@ -442,7 +442,7 @@ function groundRange(def){
   const D = SET[S.set];
   if (D.water) return def.fly ? [55,80] : [8,62];
   if (D.sea && def.swim) return [29,34];   // na praia, peixe fica no mar
-  if (D.pond) return def.fly ? [52,76] : def.swim ? [6,11] : [24,31];   // aves aquáticas no lago, o resto na margem
+  if (D.pond) return def.fly ? [52,76] : def.swim ? [6,11] : BG[S.set] ? [36,41] : [24,31];   // no fundo pintado, a margem fica mais alta   // aves aquáticas no lago, o resto na margem
   if (def.fly) return [48,76];
   return [5, Math.max(10, D.gh-12)];
 }
@@ -563,7 +563,8 @@ function analyze(s){
       ev.push({type:'ent',key:e.key,plural:e.plural,num:nw?NUM[nw]:0,other:/^outr/.test(nw),prep:PREP.has(tk[i-1]),i,scale}); return; }
     if (MORPH.test(w)) ev.push({type:'morph',i});
     if (/^(sairam|salv|resgat|libert)/.test(w)){ ev.push({type:'free'}); return; }
-    if (SETW[w]){ ev.push({type:'set',v:SETW[w]}); return; }
+    if (SETW[w]){ if ([tk[i-1],tk[i-2],tk[i-3]].some(x=>/^(perto|longe|lado|frente|atras|vizinh)/.test(x||''))) return;   // "na mata, perto de uma fazenda": continua na mata
+      ev.push({type:'set',v:SETW[w]}); return; }
     if (w==='lua'){ ev.push({type:'time',v:'noite',weak:1}); return; }
     if (w==='ladentro'){ ev.push({type:'in',strong:1}); return; }
     if (w==='lafora'){ ev.push({type:'out'}); return; }
@@ -1127,7 +1128,7 @@ const LEAF = Array.from({length:14},()=>({x:Math.random(),y:Math.random()*.8,v:m
 const LCACHE = new Map();
 let LPX = 1.5;   // o cenário fica guardado com mais resolução para a câmera poder chegar perto
 /* fundos pintados (aquarela): se o arquivo do cenário existir, ele substitui o céu e o chão desenhados */
-const BG_FILES = {floresta:'fundos/floresta.webp'};
+const BG_FILES = Object.fromEntries(['floresta','fazenda','lago','campo','casa','castelo','cidade','fundo','jardim','praia'].map(k=>[k,'fundos/'+k+'.webp']));
 const BG = {};
 Object.entries(BG_FILES).forEach(([k,f]) => { const im = new Image(); im.onload = () => { BG[k] = im; LCACHE.clear(); }; im.src = f; });
 function drawCover(c, im, W, H){ const r = Math.max(W/im.width, H/im.height), w = im.width*r, h = im.height*r; c.drawImage(im, (W-w)/2, H-h, w, h); }
