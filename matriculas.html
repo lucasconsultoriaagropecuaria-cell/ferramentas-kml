@@ -79,6 +79,16 @@
     color:var(--green-700);cursor:pointer;background:none;border:0;padding:0}
   .dl:hover{color:var(--green-600);text-decoration:underline}
   .res.bad{border-color:#f0cdc9;background:#fdf6f5}
+  .tag.rumo{background:#e4f2ef;color:#0f5c4d}
+  .tag.warn{background:#fbf3df;color:var(--warn)}
+  details.lados{margin-top:10px;font-size:12.5px}
+  details.lados summary{cursor:pointer;color:var(--green-700);font-weight:650}
+  details.lados textarea{width:100%;min-height:200px;margin-top:8px;padding:9px 10px;border:1px solid var(--line);
+    border-radius:9px;font:12.5px/1.5 ui-monospace,Consolas,"Courier New",monospace;white-space:pre;overflow:auto;resize:vertical}
+  details.lados .ajuda{color:var(--ink-soft);margin-top:6px;line-height:1.45}
+  details.lados .rc{margin-top:8px;padding:8px 14px;border:0;border-radius:9px;background:var(--green-700);color:#fff;
+    font:inherit;font-weight:650;cursor:pointer}
+  details.lados .rc:hover{background:var(--green-600)}
   .dlall{margin-top:16px;width:100%;padding:13px;border:1px solid var(--green-600);border-radius:12px;
     background:#fff;color:var(--green-700);font:inherit;font-weight:700;cursor:pointer}
   .dlall:hover{background:var(--green-050)}
@@ -94,7 +104,7 @@
   <div class="ic">🗺️</div>
   <div>
     <h1>Gerador de KML — Matrículas Rurais</h1>
-    <p>Extração automática de perímetros georreferenciados</p>
+    <p>Perímetros por coordenadas (UTM ou geográficas) ou por rumo/azimute e distância</p>
   </div>
 </header>
 
@@ -106,7 +116,7 @@
     <div class="drop" id="dropCar">
       <div class="big">🗂️</div>
       <div class="t" id="carName">Solte o KML do limite aqui</div>
-      <div class="s" id="carHint">CAR ou o perímetro certificado do INCRA — define a borda válida</div>
+      <div class="s" id="carHint">CAR ou o perímetro certificado do INCRA — define a borda válida e posiciona os memoriais só com rumo e distância</div>
     </div>
     <input type="file" id="fileCar" accept=".kml" class="hidden">
   </div>
@@ -287,15 +297,47 @@ function dmsToDec(deg,mn,sec){const neg=String(deg).trim().startsWith("-");
   return neg?-v:v;}
 function numUtm(s){return parseFloat(String(s).replace(/m$/,"").trim()
   .replace(/\./g,"").replace(",",".").replace(/[lI]/g,"1").replace(/\s/g,""));}
-function extractGeo(text){const out=[],seen=new Set();let m;RE_GEO.lastIndex=0;
+function extractGeo(text,ctx){ctx=ctx||{};const out=[],seen=new Set();let m;RE_GEO.lastIndex=0;
   while((m=RE_GEO.exec(text))){const lon=dmsToDec(m[1],m[2],m[3]),lat=dmsToDec(m[4],m[5],m[6]);
     if(!(lat>-26&&lat<-19)||!(lon>-54&&lon<-44))continue;
     const k=lat.toFixed(7)+","+lon.toFixed(7);
-    if(!seen.has(k)){seen.add(k);out.push({nome:null,lat,lon});}}return out;}
+    if(!seen.has(k)){seen.add(k);out.push({nome:null,...paraSirgas(lat,lon,ctx.datum)});}}return out;}
+
+/* ===== fuso e datum: lidos do próprio memorial ===== */
+// O fuso NÃO dá para saber pelo valor do E (todo fuso vai de ~166 a ~834 mil): no extremo
+// oeste e no extremo leste de SP a regra antiga jogava o imóvel a ~600 km. Ordem: o que o
+// memorial diz ("fuso 22", "MC 51°") → o fuso que cai perto do KML do passo 1 → regra antiga.
+function detectaFuso(text){
+  let m=text.match(/fuso\s*(?:UTM\s*)?(?:n[º°o.]*\s*)?[:=]?\s*(2[1-5])(?!\d)/i)
+      ||text.match(/zona\s*(?:UTM\s*)?[:=]?\s*(2[1-5])\s*[SK]?(?!\d)/i);
+  if(m) return +m[1];
+  m=text.match(/(?:\bM\.?\s?C\.?|meridiano\s+central)\s*(?:[:=]|de|é)?\s*-?\s*(39|45|51|57)(?!\d)/i);
+  if(m) return Math.round((183-(+m[1]))/6);
+  return null;
+}
+function detectaDatum(text){
+  const sirgas=/SIRGAS|WGS[\s-]*84/i.test(text);
+  if(!sirgas && /SAD[\s-]*\.?\s*69|SAD\s*-?\s*1969/i.test(text)) return "SAD69";
+  if(!sirgas && /C[óo]rrego\s+Alegre/i.test(text)) return "CA";
+  return "SIRGAS";   // SIRGAS 2000 e WGS 84 diferem em centímetros
+}
+const ELIPS={SIRGAS:{a:6378137,f:1/298.257222101},SAD69:{a:6378160,f:1/298.25},CA:{a:6378388,f:1/297}};
+const PARAM_SIRGAS={SAD69:[-67.35,3.88,-38.22],CA:[-206.05,168.28,-3.82]};   // IBGE, R.PR 1/2005
+function paraSirgas(lat,lon,datum){
+  if(!PARAM_SIRGAS[datum]) return {lat,lon};
+  const E=ELIPS[datum],[dx,dy,dz]=PARAM_SIRGAS[datum],r=Math.PI/180,e2=E.f*(2-E.f);
+  const sl=Math.sin(lat*r),cl=Math.cos(lat*r),N=E.a/Math.sqrt(1-e2*sl*sl);
+  const X=N*cl*Math.cos(lon*r)+dx,Y=N*cl*Math.sin(lon*r)+dy,Z=N*(1-e2)*sl+dz;
+  const G=ELIPS.SIRGAS,g2=G.f*(2-G.f),p=Math.hypot(X,Y);
+  let la=Math.atan2(Z,p*(1-g2));
+  for(let i=0;i<6;i++){const s=Math.sin(la),n=G.a/Math.sqrt(1-g2*s*s);la=Math.atan2(Z+g2*n*s,p);}
+  return {lat:la/r,lon:Math.atan2(Y,X)/r};
+}
+function nomeDatum(d){return {SAD69:"SAD 69",CA:"Córrego Alegre"}[d]||"SIRGAS 2000";}
 function countLongBlocks(text){const g=text.match(/Long[a-zç]*\.?\s*:?\s*-?\d/gi);
   const u=text.match(/coordenadas?\s+N\b/gi);
   return Math.max(g?g.length:0, u?u.length:0);}
-function extractUtm(text){const out=[],seen=new Set();
+function extractUtm(text,ctx){ctx=ctx||{};const brutos=[],seen=new Set();
   const rx=/coordenadas?/gi;let m;
   while((m=rx.exec(text))){
     const win=text.slice(m.index,m.index+80);
@@ -306,13 +348,25 @@ function extractUtm(text){const out=[],seen=new Set();
     const back=text.slice(Math.max(0,m.index-50),m.index);
     const bm=back.match(/v[eé]rtice\s+([\w-]{2,})\s*,?\s*(?:de\s*)?$/i);
     const k=Math.round(n*10)+","+Math.round(e*10);
-    if(!seen.has(k)){seen.add(k);const g=utmToWgs84(n,e);out.push({nome:bm?bm[1]:null,lat:g.lat,lon:g.lon});}}
-  return out;}
-function extractVertices(text){const geo=extractGeo(text),utm=extractUtm(text);
+    if(!seen.has(k)){seen.add(k);brutos.push({nome:bm?bm[1]:null,n,e});}}
+  if(!brutos.length) return [];
+  let zona=ctx.fuso||null; ctx.fusoFonte=zona?"memorial":null;
+  if(!zona && ctx.ref){   // sem fuso no texto: o fuso que cai mais perto do KML do passo 1
+    let best=Infinity;
+    [21,22,23,24].forEach(z=>{const g=utmToWgs84(brutos[0].n,brutos[0].e,z,ctx.datum);
+      const d=Math.hypot(g.lat-ctx.ref.lat,(g.lon-ctx.ref.lon)*Math.cos(g.lat*Math.PI/180));
+      if(d<best){best=d;zona=z;}});
+    ctx.fusoFonte="KML do limite";
+  }
+  if(!zona){zona=brutos[0].e>500000?22:23;ctx.fusoFonte="estimado";}
+  ctx.fusoUsado=zona;
+  return brutos.map(b=>{const g=utmToWgs84(b.n,b.e,zona,ctx.datum);return {nome:b.nome,lat:g.lat,lon:g.lon};});}
+function extractVertices(text,ctx){const geo=extractGeo(text,ctx),utm=extractUtm(text,ctx);
   if(geo.length>=utm.length&&geo.length)return{v:geo,fmt:"geografico"};
   if(utm.length)return{v:utm,fmt:"utm"};return{v:[],fmt:"nenhum"};}
-function utmToWgs84(n,e){const zona=e>500000?22:23;
-  const a=6378137.0,f=1/298.257223563,b=a*(1-f);
+function utmToWgs84(n,e,zona,datum){zona=zona||(e>500000?22:23);datum=datum||"SIRGAS";
+  const E=ELIPS[datum]||ELIPS.SIRGAS;
+  const a=E.a,f=E.f,b=a*(1-f);
   const e2=(a*a-b*b)/(a*a),ep2=(a*a-b*b)/(b*b),k0=0.9996;
   const x=e-500000.0,y=n-10000000.0,M=y/k0;
   const mu=M/(a*(1-e2/4-3*e2*e2/64-5*e2*e2*e2/256));
@@ -325,7 +379,7 @@ function utmToWgs84(n,e){const zona=e>500000?22:23;
   const lat=phi1-(N1*Math.tan(phi1)/R1)*(D*D/2-(5+3*T1+10*C1-4*C1*C1-9*ep2)*D**4/24
     +(61+90*T1+298*C1+45*T1*T1-252*ep2-3*C1*C1)*D**6/720);
   const lon=(D-(1+2*T1+C1)*D**3/6+(5-2*C1+28*T1-3*C1*C1+8*ep2+24*T1*T1)*D**5/120)/Math.cos(phi1);
-  return {lat:lat*180/Math.PI, lon:lon*180/Math.PI+(zona*6-183)};}
+  return paraSirgas(lat*180/Math.PI, lon*180/Math.PI+(zona*6-183), datum);}
 
 /* ===== filtro CAR ===== */
 function areaHa(verts){
@@ -357,8 +411,328 @@ function filterByCar(verts,polys,margin){if(!polys.length)return{kept:verts,remo
     (ok?kept:removed).push(v);});
   return {kept,removed};}
 
+/* ===== memoriais por rumo/azimute e distância (matrículas sem coordenadas) ===== */
+// Matrícula antiga não tem coordenada: descreve cada lado por rumo (ou azimute) e distância.
+// 1) lê os lados  2) monta a forma em metros e separa os perímetros pelo fechamento
+// 3) confere fechamento e área (escrita na matrícula e CCIR)  4) encaixa a forma no KML do
+// passo 1, girando e deslocando até caber. A posição é ESTIMADA — não é georreferenciamento.
+const _D="[0-9OolI]";   // dígito tolerante a OCR (O→0, l/I→1)
+const _ANG=`(${_D}{1,3})\\s*(?:(°|o(?=\\s*${_D}))\\s*(?:[-–]\\s*)?(?:(${_D}{1,3})\\s*['"°*]\\s*[&|!;:]?\\s*(?:(${_D}{1,2}(?:[.,]\\d{1,3})?)\\s*["'°]{0,2})?)?|(?:\\s+|\\s*[-–]\\s*)(${_D}{1,3})\\s*['"°*]\\s*[&|!;:]?\\s*(?:(${_D}{1,2}(?:[.,]\\d{1,3})?)\\s*["'°]{0,2})?)`;
+// grau marcado com ' (OCR): 05' 31' 49" SE
+const _ANG3=`(${_D}{2,3})\\s*'\\s*(${_D}{1,2})\\s*['°*]\\s*(${_D}{1,2}(?:[.,]\\d{1,3})?)\\s*["'°]{1,2}`;
+const _QUAD="(NE|SE|SW|SO|NW|NO|[Nn]ordeste|[Ss]udeste|[Ss]udoeste|[Nn]oroeste)(?![A-Z])";
+const RE_QUEBRA=/(inicia[\s-]*se|tem\s+in[íi]cio|come[çc]a\s|principia|partindo|in[íi]cio\s+n[oa]|\(inicial\)|fechando|encerrando|ponto\s+de\s+partida)/gi;
+
+function normTxt(t){return String(t).replace(/ /g," ").replace(/[’‘´`]/g,"'").replace(/[”“]/g,'"')
+  .replace(/[º˚]/g,"°").replace(/\r/g,"").replace(/\n/g," ");}
+function _num(s){return s==null?null:parseFloat(String(s).replace(/[Oo]/g,"0").replace(/[lI]/g,"1").replace(",","."));}
+function angDe(m,o){return {dS:String(m[o]).replace(/[Oo]/g,"0").replace(/[lI]/g,"1"),sem:m[o+1]==null,
+  min:_num(m[o+2]!=null?m[o+2]:m[o+4])||0, sec:_num(m[o+3]!=null?m[o+3]:m[o+5])||0};}
+function quadNorm(q){return {ne:"NE",se:"SE",sw:"SW",so:"SW",nw:"NW",no:"NW",nordeste:"NE",sudeste:"SE",
+  sudoeste:"SW",noroeste:"NW"}[String(q).toLowerCase()];}
+function rumoAz(a,q){   // rumo (0–90° + quadrante) → azimute
+  let dS=a.dS; if(a.sem&&dS.length<2) return null;    // sem "°", só aceita grau escrito com 2 dígitos (05, 72)
+  if(dS.length===3) dS=dS.slice(0,2);   // 3 dígitos num rumo: o último é o "°" lido errado (720° → 72°)
+  const g=+dS; if(!(g<=90)||a.min>=60||a.sec>=60) return null;
+  const v=g+a.min/60+a.sec/3600; if(v>90) return null;
+  return {NE:v,SE:180-v,SW:180+v,NW:360-v}[q];
+}
+function fmtAng(v){let g=Math.floor(v),m=Math.floor((v-g)*60),s=Math.round(((v-g)*60-m)*60);
+  if(s===60){s=0;m++;} if(m===60){m=0;g++;}
+  return `${String(g).padStart(2,"0")}°${String(m).padStart(2,"0")}'${String(s).padStart(2,"0")}"`;}
+function fmtRumo(az){az=((az%360)+360)%360;
+  if(az<=90) return fmtAng(az)+" NE"; if(az<=180) return fmtAng(180-az)+" SE";
+  if(az<=270) return fmtAng(az-180)+" SW"; return fmtAng(360-az)+" NW";}
+function fmtM(v){return v==null?"?":v.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:3});}
+function br(v,d){return v.toLocaleString("pt-BR",{minimumFractionDigits:d,maximumFractionDigits:d});}
+function numDist(s){
+  if(/,/.test(s)) return parseFloat(s.replace(/\./g,"").replace(",","."));
+  const p=s.split("."); if(p.length>2) return parseFloat(p.join(""));
+  if(p.length===2&&p[1].length===3&&p[0].length<=2) return parseFloat(p.join(""));   // 1.300 = mil e trezentos
+  return parseFloat(s);
+}
+
+function lerLados(t){
+  const L=[];let m;
+  const sobrepoe=(a,b)=>L.some(s=>a<s.end&&b>s.pos);
+  const RA=new RegExp(_ANG+"\\s*[-–]?\\s*"+_QUAD,"g");                       // 12°18'53" SW
+  while((m=RA.exec(t))){const az=rumoAz(angDe(m,1),quadNorm(m[7]));
+    if(az!=null) L.push({pos:m.index,end:m.index+m[0].length,az,raw:m[0].trim()});}
+  const RB=new RegExp(_ANG3+"\\s*[-–]?\\s*"+_QUAD,"g");
+  while((m=RB.exec(t))){const az=rumoAz({dS:m[1].replace(/[Oo]/g,"0").replace(/[lI]/g,"1"),min:_num(m[2]),sec:_num(m[3])},quadNorm(m[4]));
+    if(az!=null&&!sobrepoe(m.index,m.index+m[0].length)) L.push({pos:m.index,end:m.index+m[0].length,az,raw:m[0].trim()});}
+  const RC=new RegExp("\\b([NS])\\s*"+_ANG+"\\s*([EWOL])(?![A-Za-z])","g");   // N 45°30' E
+  while((m=RC.exec(t))){const q=m[1]+((m[8]==="E"||m[8]==="L")?"E":"W"),az=rumoAz(angDe(m,2),q);
+    if(az!=null&&!sobrepoe(m.index,m.index+m[0].length)) L.push({pos:m.index,end:m.index+m[0].length,az,raw:m[0].trim()});}
+  const RZ=new RegExp("\\b(?:[Aa]zimute|[Aa]z\\.)(?:\\s+(?:magn[ée]tico|verdadeiro|plano|geod[ée]sico))?\\s*(?:de\\s*)?[:=]?\\s*"+_ANG,"g");
+  while((m=RZ.exec(t))){const a=angDe(m,1),g=+a.dS;
+    if(g<360&&a.min<60&&a.sec<60&&!sobrepoe(m.index,m.index+m[0].length))
+      L.push({pos:m.index,end:m.index+m[0].length,az:g+a.min/60+a.sec/3600,raw:m[0].trim(),azimute:true});}
+  L.sort((a,b)=>a.pos-b.pos);
+  // "rumo"/"RM." sem ângulo legível logo adiante = lado ilegível (fica marcado para corrigir)
+  const RK=/(?:\b[Rr]umo|\bR\.?\s?M\.)/g;
+  while((m=RK.exec(t))){const p=m.index;
+    if(L.some(s=>s.pos>=p&&s.pos<=p+45)||L.some(s=>p>=s.pos&&p<s.end)) continue;
+    L.push({pos:p,end:p+m[0].length,az:null,raw:t.slice(p,p+70).trim(),ilegivel:true});}
+  return L.sort((a,b)=>a.pos-b.pos);
+}
+function lerDistancias(t){
+  const out=[];let m;
+  const NUM="(\\d{1,3}(?:\\.\\d{3})+(?:,\\d{1,4})?|\\d+(?:[.,]\\d{1,4})?)";
+  const R1=new RegExp(NUM+"[lI]?\\s*(?:-\\s*)?(?:m\\b|m\\.|mts?\\b|metros?|me[a-z]{2,5}S?\\b)","g");
+  while((m=R1.exec(t))) out.push({pos:m.index,end:m.index+m[0].length,val:numDist(m[1]),raw:m[0],
+    kw:/dist|extens|medindo/i.test(t.slice(Math.max(0,m.index-28),m.index))});
+  const R2=new RegExp("dist[aâã]n?cia\\s*(?:de\\s*)?[:=]?\\s*"+NUM+"(?![\\d.,]*\\s*(?:-\\s*\\d*\\s*)?(?:m\\b|m\\.|mts?\\b|metros?))","gi");
+  while((m=R2.exec(t))){const p=m.index+m[0].length-m[1].length;
+    if(!out.some(d=>Math.abs(d.pos-p)<4)) out.push({pos:p,end:p+m[1].length,val:numDist(m[1]),raw:m[0],kw:true});}
+  return out.filter(d=>isFinite(d.val)&&d.val>0).sort((a,b)=>a.pos-b.pos);
+}
+function parear(L,D,t){
+  function modo(depois){
+    const used=new Set(),res=L.map(s=>({...s,dist:null}));
+    for(let i=0;i<res.length;i++){
+      const a=depois?res[i].end:(i?res[i-1].end:0), b=depois?(i+1<res.length?res[i+1].pos:Infinity):res[i].pos;
+      const c=D.filter(d=>d.pos>=a&&d.pos<b&&!used.has(d)&&(depois?d.pos-a<260:b-d.end<260));
+      const d=depois?c[0]:c[c.length-1];
+      if(d){used.add(d);res[i].dist=d.val;res[i].draw=d.raw.trim();res[i].dend=d.end;}
+    }
+    return {res,used,n:res.filter(r=>r.az!=null&&r.dist!=null).length};
+  }
+  const A=modo(true),B=modo(false),M=B.n>A.n*1.2?B:A;
+  // "distância de X metros" sem rumo antes = lado com rumo ilegível
+  D.forEach(d=>{if(!M.used.has(d)&&d.kw) M.res.push({pos:d.pos-1,end:d.pos,az:null,dist:d.val,
+    raw:t.slice(Math.max(0,d.pos-60),d.end).trim(),ilegivel:true});});
+  // lado ilegível sem distância e sem vizinho perto é ruído de OCR
+  return M.res.sort((a,b)=>a.pos-b.pos).filter((s,i,arr)=>!(s.az==null&&s.dist==null&&
+    !arr.some(o=>o!==s&&Math.abs(o.pos-s.pos)<160)));
+}
+function areaShoelace(P){let s=0;for(let i=0,j=P.length-1;i<P.length;j=i++) s+=P[j][0]*P[i][1]-P[i][0]*P[j][1];return s/2;}
+function autoIntersecta(P){const n=P.length;
+  const cr=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+  for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n];
+    for(let j=i+2;j<n;j++){if(i===0&&j===n-1) continue;const c=P[j],d=P[(j+1)%n];
+      if(cr(a,b,c)*cr(a,b,d)<0&&cr(c,d,a)*cr(c,d,b)<0) return true;}}
+  return false;}
+function calcPerimetro(lados){
+  const lidos=lados.map(l=>({...l})),L=lados.map(l=>({...l}));
+  const falt=L.filter(l=>l.az==null||l.dist==null);
+  let calc=null;
+  if(falt.length===1&&L.length>=4){   // um lado só ilegível: sai do fechamento (aí não sobra conferência)
+    let x=0,y=0;L.forEach(l=>{if(l!==falt[0]){const A=l.az*Math.PI/180;x+=l.dist*Math.sin(A);y+=l.dist*Math.cos(A);}});
+    const f=falt[0];calc={idx:L.indexOf(f),lidoAz:f.az,lidoDist:f.dist};
+    f.az=(Math.atan2(-x,-y)*180/Math.PI+360)%360;f.dist=Math.hypot(x,y);f.calc=true;
+  }
+  const faltam=L.filter(l=>l.az==null||l.dist==null).length;
+  if(faltam) return {lados:L,lidos,completo:false,faltam,pos:lados[0].pos,fim:lados[lados.length-1].dend||lados[lados.length-1].end};
+  let x=0,y=0,per=0;const pts=[[0,0]];
+  L.forEach(l=>{const A=l.az*Math.PI/180;x+=l.dist*Math.sin(A);y+=l.dist*Math.cos(A);per+=l.dist;pts.push([x,y]);});
+  const fecho=Math.hypot(x,y);pts.pop();
+  return {lados:L,lidos,completo:true,pts,fecho:calc?null:fecho,perimetro:per,areaHa:Math.abs(areaShoelace(pts))/1e4,calc,
+    cruza:autoIntersecta(pts),pos:lados[0].pos,fim:lados[lados.length-1].dend||lados[lados.length-1].end};
+}
+function montarPerimetros(lados,t){
+  const cortes=[];let m;RE_QUEBRA.lastIndex=0;while((m=RE_QUEBRA.exec(t))) cortes.push(m.index);
+  const cadeias=[];let cur=[],ci=0;
+  lados.forEach(l=>{let corta=false;while(ci<cortes.length&&cortes[ci]<l.pos){corta=true;ci++;}
+    if(corta&&cur.length){cadeias.push(cur);cur=[];}cur.push(l);});
+  if(cur.length) cadeias.push(cur);
+  // pedaço curto (páginas fora de ordem no OCR) junta com o seguinte em vez de se perder
+  for(let i=cadeias.length-2;i>=0;i--) if(cadeias[i].length<3){cadeias[i+1]=cadeias[i].concat(cadeias[i+1]);cadeias.splice(i,1);}
+  const grupos=[];
+  cadeias.forEach(c=>{
+    if(c.every(l=>l.az!=null&&l.dist!=null)){   // completa: pode ter mais de um perímetro colado
+      let ini=0,x=0,y=0,per=0;
+      for(let i=0;i<c.length;i++){const A=c[i].az*Math.PI/180;x+=c[i].dist*Math.sin(A);y+=c[i].dist*Math.cos(A);per+=c[i].dist;
+        if(i-ini>=2&&Math.hypot(x,y)<=Math.max(1.5,0.003*per)){grupos.push(c.slice(ini,i+1));ini=i+1;x=y=per=0;}}
+      if(c.length-ini>=3) grupos.push(c.slice(ini));
+    } else if(c.length>=3) grupos.push(c);
+  });
+  return grupos.map(calcPerimetro);
+}
+function numArea(s){const p=s.split(/[.,]/);
+  if(p.length===3&&p[1].length===2&&p[2].length===2) return +p[0]+p[1]/100+p[2]/10000;   // 31.95.77 = ha, ares, centiares
+  if(p.length===3) return parseFloat(p[0]+p[1]+"."+p[2]);
+  return parseFloat(s.replace(",","."));}
+function areasEscritas(t){
+  const out=[];let m;
+  const RH=/(\d{1,5}(?:[.,]\d{1,4}){1,2})\s*(?:ha\b|has\b|hect)/gi;
+  while((m=RH.exec(t))) out.push({pos:m.index,ha:numArea(m[1]),raw:m[0].trim()});
+  const RQ=/(\d{1,3}(?:\.\d{3})+(?:,\d{1,4})?)\s*(?:m²|m2\b|metros\s+quadrados)/gi;
+  while((m=RQ.exec(t))) out.push({pos:m.index,ha:parseFloat(m[1].replace(/\./g,"").replace(",","."))/1e4,raw:m[0].trim()});
+  const RA=/(\d{1,4}(?:[.,]\d{1,4}){0,2})\s*alqueires/gi;   // alqueire paulista = 2,42 ha
+  while((m=RA.exec(t))) out.push({pos:m.index,ha:numArea(m[1])*2.42,raw:m[0].trim(),alq:true});
+  return out.filter(a=>isFinite(a.ha)&&a.ha>0);
+}
+// área escrita perto do perímetro: a que bate (até 2%) ou, se nenhuma bate, a última antes dele
+function escolheArea(p){
+  const perto=p.areasPerto||[];
+  if(!p.completo||!perto.length) return null;
+  const melhor=perto.reduce((b,a)=>Math.abs(a.ha-p.areaHa)<Math.abs(b.ha-p.areaHa)?a:b);
+  const div=Math.abs(melhor.ha-p.areaHa)/melhor.ha*100;
+  if(div<=2) return {...melhor,div};
+  const antes=perto.filter(a=>a.pos<=p.posTexto&&!a.alq).pop()||perto.find(a=>!a.alq)||perto[0];
+  return {...antes,div:Math.abs(antes.ha-p.areaHa)/antes.ha*100};
+}
+function extrairRumos(text){
+  const t=normTxt(text);
+  const lados=parear(lerLados(t),lerDistancias(t),t);
+  if(lados.filter(l=>l.az!=null).length<3) return [];
+  const areas=areasEscritas(t);
+  const perims=montarPerimetros(lados,t).filter(p=>p.lados.length>=3&&(!p.completo||p.areaHa>0.01));
+  perims.forEach(p=>{p.posTexto=p.pos;p.areasPerto=areas.filter(a=>a.pos>p.pos-3000&&a.pos<p.fim+3000);p.areaEscrita=escolheArea(p);});
+  // o mesmo perímetro transcrito duas vezes: fica um
+  return perims.filter((p,i)=>!perims.slice(0,i).some(q=>q.completo&&p.completo&&q.lados.length===p.lados.length&&
+    Math.abs(q.areaHa-p.areaHa)<=0.001*p.areaHa));
+}
+// Duas leituras do OCR (modos diferentes) erram em lugares diferentes: alinha os lados das duas
+// pelos rumos/distâncias idênticos e completa os ilegíveis de uma com a outra.
+function _igual(a,b){if(a.az!=null&&b.az!=null) return Math.abs(a.az-b.az)<1e-6;
+  if(a.dist!=null&&b.dist!=null) return Math.abs(a.dist-b.dist)<1e-6;return false;}
+function _lcs(A,B){const n=A.length,m=B.length,T=[];for(let i=0;i<=n;i++) T.push(new Int16Array(m+1));
+  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--) T[i][j]=_igual(A[i],B[j])?T[i+1][j+1]+1:Math.max(T[i+1][j],T[i][j+1]);
+  const pares=[];let i=0,j=0;while(i<n&&j<m){if(_igual(A[i],B[j])){pares.push([i,j]);i++;j++;}else if(T[i+1][j]>=T[i][j+1]) i++;else j++;}
+  return pares;}
+function _pontua(perims){return perims.reduce((s,p)=>s+(p.completo?(p.fecho!=null&&p.fecho<=Math.max(1,p.perimetro/5000)&&!p.cruza?200:p.fecho==null?80:40):0)
+  +p.lados.filter(l=>l.az!=null&&l.dist!=null).length,0);}
+function _mescla(PA,PB){
+  const usados=new Set();
+  const res=PA.map(pa=>{
+    let best=null,bs=0;PB.forEach(pb=>{const s=_lcs(pa.lidos,pb.lidos).length;if(s>bs){bs=s;best=pb;}});
+    if(!best||bs<3) return pa;
+    usados.add(best);
+    const A=pa.lidos.map(l=>({...l})),B=best.lidos,conf=[];
+    const fill=(a,b,k)=>{if(a.az==null&&b.az!=null){a.az=b.az;a.azimute=b.azimute;}
+      if(a.dist==null&&b.dist!=null) a.dist=b.dist;
+      if(k&&a.az!=null&&b.az!=null&&(Math.abs(a.az-b.az)>1e-6||(a.dist!=null&&b.dist!=null&&Math.abs(a.dist-b.dist)>1e-6))) conf.push({a,b});};
+    const ancoras=[[-1,-1],..._lcs(A,B),[A.length,B.length]];
+    for(let k=0;k+1<ancoras.length;k++){const [i0,j0]=ancoras[k],[i1,j1]=ancoras[k+1];
+      if(k>0) fill(A[i0],B[j0],false);
+      if(i1-i0===j1-j0) for(let d=1;d<i1-i0;d++) fill(A[i0+d],B[j0+d],true);}
+    let np=calcPerimetro(A);
+    // valores que divergem entre as leituras: fica o da outra se o fechamento melhorar muito
+    if(np.completo&&np.fecho!=null) for(const c of conf){const bak={az:c.a.az,dist:c.a.dist};
+      c.a.az=c.b.az;if(c.b.dist!=null) c.a.dist=c.b.dist;const t=calcPerimetro(A);
+      if(t.completo&&t.fecho!=null&&t.fecho<np.fecho*0.5) np=t;else{c.a.az=bak.az;c.a.dist=bak.dist;}}
+    np.posTexto=pa.posTexto;np.areasPerto=pa.areasPerto;np.areaEscrita=escolheArea(np);
+    return np;});
+  PB.forEach(pb=>{if(!usados.has(pb)&&pb.completo) res.push(pb);});
+  return res;}
+function mesclarLeituras(P1,P2){const a=_mescla(P1,P2),b=_mescla(P2,P1);return _pontua(b)>_pontua(a)?b:a;}
+function precisaOutraLeitura(perims){return perims.some(p=>!p.completo||p.fecho==null||p.cruza||p.fecho>Math.max(1,p.perimetro/5000));}
+
+// lados digitados/corrigidos na caixa de texto (um por linha: rumo ou azimute, distância)
+function ladosDoTexto(txt){
+  const L=[];
+  txt.split(/\n/).forEach((linha,i)=>{
+    let s=linha.replace(/#.*$/,"").trim(); if(!s) return;
+    s=s.replace(/^\d{1,3}\s*[|.)-]?\s+(?=\S)/,"");   // número do lado
+    const t=" "+normTxt(s)+" ";let az=null,m;
+    if((m=new RegExp(_ANG+"\\s*[-–]?\\s*"+_QUAD).exec(t))) az=rumoAz(angDe(m,1),quadNorm(m[7]));
+    else if((m=new RegExp("\\b([NS])\\s*"+_ANG+"\\s*([EWOL])(?![A-Za-z])").exec(t))) az=rumoAz(angDe(m,2),m[1]+((m[8]==="E"||m[8]==="L")?"E":"W"));
+    else if((m=new RegExp("^\\s*(?:az(?:imute)?\\.?\\s*)?"+_ANG,"i").exec(t))){const a=angDe(m,1);az=+a.dS+a.min/60+a.sec/3600;if(!(az<360))az=null;}
+    const resto=m?t.slice(m.index+m[0].length):t;
+    const dm=resto.match(/(\d{1,3}(?:\.\d{3})+(?:,\d{1,4})?|\d+(?:[.,]\d{1,4})?)(?!.*\d)/);
+    L.push({pos:i,end:i,az,dist:dm?numDist(dm[1]):null,raw:linha.trim(),ilegivel:az==null});
+  });
+  return L;
+}
+function textoDosLados(p){
+  return p.lados.map((l,i)=>{
+    const n=String(i+1).padStart(2,"0");
+    const r=l.az==null?"?":(l.azimute?"Az "+fmtAng(l.az):fmtRumo(l.az));
+    let linha=`${n}  ${r.padEnd(15)} ${fmtM(l.dist).padStart(10)}`;
+    if(l.calc) linha+="   # calculado pelo fechamento (estava ilegível)";
+    else if(l.az==null||l.dist==null) linha+=`   # ilegível: "${String(l.raw||"").slice(0,70)}${l.draw&&!String(l.raw).includes(l.draw)?" … "+l.draw:""}"`;
+    return linha;}).join("\n");
+}
+
+/* ===== encaixe da forma no limite (CAR/INCRA) ===== */
+function projLocal(lat0,lon0){const f=lat0*Math.PI/180;
+  const mLat=111132.954-559.822*Math.cos(2*f)+1.175*Math.cos(4*f),mLon=111412.84*Math.cos(f)-93.5*Math.cos(3*f);
+  return {fwd:(lon,lat)=>[(lon-lon0)*mLon,(lat-lat0)*mLat],inv:(x,y)=>({lon:lon0+x/mLon,lat:lat0+y/mLat})};}
+function rasterLimite(polys){
+  let sx=0,sy=0,n=0;polys.forEach(p=>p.forEach(([lo,la])=>{sx+=lo;sy+=la;n++;}));
+  const P=projLocal(sy/n,sx/n),rings=polys.map(p=>p.map(([lo,la])=>P.fwd(lo,la)));
+  let minx=1e18,miny=1e18,maxx=-1e18,maxy=-1e18;
+  rings.forEach(r=>r.forEach(([x,y])=>{minx=Math.min(minx,x);maxx=Math.max(maxx,x);miny=Math.min(miny,y);maxy=Math.max(maxy,y);}));
+  const span=Math.max(maxx-minx,maxy-miny),cell=Math.max(1,Math.min(10,span/700)),pad=60;
+  const x0=minx-pad,y0=miny-pad,W=Math.ceil((maxx-minx+2*pad)/cell),H=Math.ceil((maxy-miny+2*pad)/cell);
+  const inside=new Uint8Array(W*H),near=new Uint8Array(W*H);
+  for(let r=0;r<H;r++){const y=y0+(r+0.5)*cell,xs=[];
+    rings.forEach(R=>{for(let i=0,j=R.length-1;i<R.length;j=i++){const xi=R[i][0],yi=R[i][1],xj=R[j][0],yj=R[j][1];
+      if((yi>y)!==(yj>y)) xs.push(xi+(y-yi)*(xj-xi)/(yj-yi));}});
+    xs.sort((a,b)=>a-b);
+    for(let k=0;k+1<xs.length;k+=2){const c0=Math.max(0,Math.ceil((xs[k]-x0)/cell-0.5)),c1=Math.min(W-1,Math.floor((xs[k+1]-x0)/cell-0.5));
+      for(let c=c0;c<=c1;c++) inside[r*W+c]=1;}}
+  const tol=Math.max(2*cell,8),rc=Math.ceil(tol/cell);
+  rings.forEach(R=>{for(let i=0,j=R.length-1;i<R.length;j=i++){const xa=R[j][0],ya=R[j][1],xb=R[i][0],yb=R[i][1];
+    const ns=Math.max(1,Math.ceil(Math.hypot(xb-xa,yb-ya)/(cell/2)));
+    for(let s=0;s<=ns;s++){const c=Math.floor((xa+(xb-xa)*s/ns-x0)/cell),r=Math.floor((ya+(yb-ya)*s/ns-y0)/cell);
+      for(let dr=-rc;dr<=rc;dr++)for(let dc=-rc;dc<=rc;dc++){const rr=r+dr,cc=c+dc;
+        if(rr>=0&&rr<H&&cc>=0&&cc<W&&dr*dr+dc*dc<=rc*rc) near[rr*W+cc]=1;}}}});
+  let nin=0,cx=0,cy=0;
+  for(let r=0;r<H;r++)for(let c=0;c<W;c++) if(inside[r*W+c]){nin++;cx+=x0+(c+0.5)*cell;cy+=y0+(r+0.5)*cell;}
+  return {P,x0,y0,cell,W,H,inside,near,areaHa:nin*cell*cell/1e4,cx:cx/nin,cy:cy/nin,minx,maxx,miny,maxy};
+}
+function pipXY(x,y,P){let ins=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const xi=P[i][0],yi=P[i][1],xj=P[j][0],yj=P[j][1];
+  if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi)) ins=!ins;}return ins;}
+function encaixar(pts,R){
+  let a=0,cx=0,cy=0;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const k=pts[j][0]*pts[i][1]-pts[i][0]*pts[j][1];a+=k;cx+=(pts[j][0]+pts[i][0])*k;cy+=(pts[j][1]+pts[i][1])*k;}
+  cx/=3*a;cy/=3*a;
+  const P=pts.map(([x,y])=>[x-cx,y-cy]),areaM=Math.abs(a/2),size=Math.sqrt(areaM);
+  let bx0=1e18,by0=1e18,bx1=-1e18,by1=-1e18;P.forEach(([x,y])=>{bx0=Math.min(bx0,x);bx1=Math.max(bx1,x);by0=Math.min(by0,y);by1=Math.max(by1,y);});
+  const sp=Math.max(R.cell*0.7,Math.sqrt(areaM/800)),IN=[];
+  for(let x=bx0+sp/2;x<bx1;x+=sp)for(let y=by0+sp/2;y<by1;y+=sp) if(pipXY(x,y,P)) IN.push([x,y]);
+  let per=0;for(let i=0;i<P.length;i++){const q=P[(i+1)%P.length];per+=Math.hypot(q[0]-P[i][0],q[1]-P[i][1]);}
+  const BD=[],step=per/400;
+  for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length],L=Math.hypot(q[0]-p[0],q[1]-p[1]),n=Math.max(1,Math.round(L/step));
+    for(let s=0;s<n;s++) BD.push([p[0]+(q[0]-p[0])*s/n,p[1]+(q[1]-p[1])*s/n]);}
+  const INc=IN.filter((_,i)=>i%Math.max(1,Math.floor(IN.length/150))===0);
+  const conta=(S,mask,c,s,ox,oy)=>{let k=0;for(const [x,y] of S){const X=x*c-y*s+ox,Y=x*s+y*c+oy;
+    if(X<R.x0||Y<R.y0) continue;const cc=((X-R.x0)/R.cell)|0,rr=((Y-R.y0)/R.cell)|0;
+    if(cc<R.W&&rr<R.H&&mask[rr*R.W+cc]) k++;}return k/S.length;};
+  const nota=(th,dx,dy,full)=>{const c=Math.cos(th),s=Math.sin(th),ox=R.cx+dx,oy=R.cy+dy;
+    if(!full) return {s:conta(INc,R.inside,c,s,ox,oy)};
+    const fin=conta(IN,R.inside,c,s,ox,oy),fb=conta(BD,R.near,c,s,ox,oy);return {s:fin+0.3*fb,fin,fb};};
+  // 1) busca grossa: giro de 3 em 3°, deslocamento numa grade sobre o limite
+  const tStep=Math.max(R.cell,size/8,Math.max(R.maxx-R.minx,R.maxy-R.miny)/50),cand=[];
+  for(let g=0;g<360;g+=3){const th=g*Math.PI/180;
+    for(let dx=R.minx-R.cx;dx<=R.maxx-R.cx;dx+=tStep)for(let dy=R.miny-R.cy;dy<=R.maxy-R.cy;dy+=tStep){
+      const r=nota(th,dx,dy,false);if(r.s>0.3) cand.push({th,dx,dy,s:r.s});}}
+  cand.sort((a,b)=>b.s-a.s);
+  const sem=[];for(const c of cand){if(sem.length>=12) break;
+    if(!sem.some(o=>Math.abs(o.th-c.th)<0.12&&Math.hypot(o.dx-c.dx,o.dy-c.dy)<tStep*1.5)) sem.push(c);}
+  if(!sem.length) return null;
+  // 2) refino de cada candidato (busca em padrão até passo < meia célula e < 0,05°)
+  const fin=sem.map(c=>{let cur={...c,...nota(c.th,c.dx,c.dy,true)},tS=tStep/2,rS=1.5*Math.PI/180;
+    for(let it=0;it<80&&(tS>R.cell/2||rS>0.05*Math.PI/180);it++){let best=cur;
+      for(const a of [-rS,0,rS])for(const bx of [-tS,0,tS])for(const by of [-tS,0,tS]){if(!a&&!bx&&!by) continue;
+        const r=nota(cur.th+a,cur.dx+bx,cur.dy+by,true);if(r.s>best.s+1e-9) best={th:cur.th+a,dx:cur.dx+bx,dy:cur.dy+by,...r};}
+      if(best===cur){tS/=2;rS/=2;}else cur=best;}
+    return cur;});
+  // giro plausível (declinação magnética em SP ao longo do século: 0° a ~25° para oeste) leva
+  // pequena vantagem: decide entre posições quase empatadas sem impedir um encaixe claramente melhor
+  fin.forEach(o=>{const g=((o.th*180/Math.PI)%360+540)%360-180;o.sa=o.s-((g<-8||g>35)?0.04:0);});
+  fin.sort((a,b)=>b.sa-a.sa);
+  const b=fin[0];
+  const rival=fin.slice(1).find(o=>{const dth=Math.abs(((o.th-b.th)*180/Math.PI+540)%360-180);
+    return (dth>10||Math.hypot(o.dx-b.dx,o.dy-b.dy)>size/3)&&o.sa>=b.sa-0.03;});
+  const c=Math.cos(b.th),s=Math.sin(b.th);
+  const verts=P.map(([x,y],i)=>({nome:"V-"+String(i+1).padStart(2,"0"),...R.P.inv(x*c-y*s+R.cx+b.dx,x*s+y*c+R.cy+b.dy)}));
+  let giro=b.th*180/Math.PI;giro=((giro%360)+540)%360-180;
+  return {verts,dentro:b.fin,borda:b.fb,giro,decl:-giro,ambiguo:!!rival,cobre:Math.min(1,areaM*b.fin/1e4/R.areaHa)};
+}
+function previewLocal(pts){
+  if(!pts||pts.length<2) return "";
+  let x0=1e18,y0=1e18,x1=-1e18,y1=-1e18;pts.forEach(([x,y])=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);});
+  const S=118,pad=0.08,w=Math.max(x1-x0,y1-y0)||1;
+  const tx=x=>((x-x0)/w*(1-2*pad)+pad)*S,ty=y=>(1-((y-y0)/w*(1-2*pad)+pad))*S;
+  const d=pts.map(([x,y])=>`${tx(x).toFixed(1)},${ty(y).toFixed(1)}`).join(" ");
+  return `<svg viewBox="0 0 ${S} ${S}" xmlns="http://www.w3.org/2000/svg"><polygon points="${d}" fill="#0f5c4d" fill-opacity="0.15" stroke="#0f5c4d" stroke-width="1" stroke-dasharray="3 2"/></svg>`;
+}
+
 /* ===== KML ===== */
-function buildKml(nome,verts){const pmarks=[],coords=[];
+function buildKml(nome,verts,desc){const pmarks=[],coords=[];
   verts.forEach((v,i)=>{const nv=v.nome||("V-"+(i+1));
     pmarks.push(`    <Placemark><name>${nv}</name><Point><coordinates>${v.lon.toFixed(8)},${v.lat.toFixed(8)},0</coordinates></Point></Placemark>`);
     coords.push(`      ${v.lon.toFixed(8)},${v.lat.toFixed(8)},0`);});
@@ -366,7 +740,8 @@ function buildKml(nome,verts){const pmarks=[],coords=[];
   return `<?xml version="1.0" encoding="UTF-8"?>
 <kml xmlns="http://www.opengis.net/kml/2.2">
   <Document>
-    <name>${nome}</name>
+    <name>${nome}</name>${desc?`
+    <description><![CDATA[${desc}]]></description>`:""}
     <Style id="s"><LineStyle><color>ff0000ff</color><width>2</width></LineStyle><PolyStyle><color>400000ff</color></PolyStyle></Style>
 ${pmarks.join("\n")}
     <Placemark><name>Perímetro</name><styleUrl>#s</styleUrl>
@@ -428,22 +803,130 @@ function grayscale(ctx,w,h){
   for(let i=0;i<d.length;i+=4){const g=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2];d[i]=d[i+1]=d[i+2]=g;}
   ctx.putImageData(im,0,0);
 }
-async function ocrPdf(pdf,nome){
-  const worker=await getOcrWorker();
+async function ocrPdf(pdf,nome,psm){
   const scale=+(($("#ocrScale")||{}).value||3);
+  psm=psm||"6";
   let txt="";
   for(let p=1;p<=pdf.numPages;p++){
-    setLog(`${nome}: OCR página ${p}/${pdf.numPages} (qualidade ${scale}x)…`);
+    setLog(`${nome}: OCR${psm!=="6"?" (2ª leitura)":""} página ${p}/${pdf.numPages} (qualidade ${scale}x)…`);
     const page=await pdf.getPage(p);
     const vp=page.getViewport({scale});
     const cv=document.createElement("canvas"); cv.width=vp.width; cv.height=vp.height;
     const ctx=cv.getContext("2d");
     await page.render({canvasContext:ctx,viewport:vp}).promise;
     grayscale(ctx,cv.width,cv.height);
-    const {data:{text}}=await worker.recognize(cv);
+    // watchdog: se o worker congelar, reinicia e tenta a página mais uma vez
+    let text=null;
+    for(let tent=1;tent<=2 && text===null;tent++){
+      const worker=await getOcrWorker();
+      await worker.setParameters({tessedit_pageseg_mode:psm});
+      try{
+        const r=await Promise.race([
+          worker.recognize(cv),
+          new Promise((_,rej)=>setTimeout(()=>rej(new Error("OCR travou (timeout de 3 min)")),180000))
+        ]);
+        text=r.data.text;
+      }catch(e){
+        try{await _ocrWorker.terminate();}catch(_){ }
+        _ocrWorker=null;
+        if(tent>=2) throw e;
+        setLog(`${nome}: OCR reiniciado na página ${p} (2ª tentativa)…`);
+      }
+    }
     txt+=text+"\n";
   }
   return txt;
+}
+
+/* ===== rumo: resultado ===== */
+let limiteRaster=null;
+function extrair(text,ctx){
+  const c=extractVertices(text,ctx);
+  if(c.v.length>=3) return {tipo:"coord",...c};
+  const perims=extrairRumos(text);
+  if(perims.length) return {tipo:"rumo",perims};
+  if(c.v.length) return {tipo:"coord",...c};
+  return {tipo:"nenhum"};
+}
+function resolverRumo(o){
+  const p=o.p,r={...o,ok:false,kml:null,verts:null,fit:null};
+  if(!p.completo) return r;
+  const tolOk=Math.max(1,p.perimetro/5000),tolMeh=Math.max(3,p.perimetro/1000);
+  r.fechoSit=p.fecho==null?"calc":p.fecho<=tolOk?"ok":p.fecho<=tolMeh?"meh":"ruim";
+  if(o.haCcir!=null){const div=Math.abs(p.areaHa-o.haCcir)/o.haCcir*100;r.ccir={ha:o.haCcir,div,ok:div<=3};}
+  if(limiteRaster&&!p.cruza){
+    r.fit=encaixar(p.pts,limiteRaster);
+    if(r.fit){
+      r.verts=r.fit.verts;
+      const desc=`Memorial por rumo/distância posicionado por encaixe no limite do passo 1 (KML do CAR/INCRA): `+
+        `${br((r.fit.dentro*100),1)}% da forma dentro do limite, giro de ${br(Math.abs(r.fit.giro),1)}°. `+
+        `Área ${br(p.areaHa,4)} ha; erro de fechamento ${p.fecho==null?"— (um lado calculado)":br(p.fecho,2)+" m"}. `+
+        `POSIÇÃO ESTIMADA: não é georreferenciamento e não substitui levantamento.`;
+      r.kml=buildKml(o.nome,r.verts,desc);
+    }
+  }
+  const areaOk=(r.ccir?r.ccir.ok:true)&&(p.areaEscrita?p.areaEscrita.div<=2:true);
+  r.ok=r.fechoSit==="ok"&&areaOk&&!!r.fit&&r.fit.dentro>=0.95&&!r.fit.ambiguo&&!p.cruza;
+  return r;
+}
+function escHtml(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+function addRumoResult(r,velho){
+  const p=r.p,div=document.createElement("div");div.className="res"+(p.completo?"":" bad");
+  const tags=[`<span class="tag rumo">Rumo e distância</span>`,
+    r.metodo==="ocr"?'<span class="tag scan">OCR (escaneado)</span>':r.metodo==="manual"?'<span class="tag">corrigido à mão</span>':'<span class="tag nat">texto nativo</span>',
+    `<span class="tag">${p.lados.length} lados</span>`],notas=[];
+  if(!p.completo){
+    tags.push(`<span class="tag cut">faltam ${p.faltam} lado(s)</span>`);
+    notas.push(`<b>${p.faltam} lado(s) sem rumo ou sem distância legível.</b> Em "Conferir / corrigir os lados", troque cada <b>?</b> pelo valor da matrícula e clique em Recalcular.`);
+  }else{
+    if(r.fechoSit==="calc"){const l=p.lados[p.calc.idx];
+      tags.push(`<span class="tag warn">1 lado calculado</span>`);
+      notas.push(`O lado ${p.calc.idx+1} estava ilegível e foi calculado pelo fechamento (${fmtRumo(l.az)}, ${fmtM(l.dist)} m) — confira com a matrícula. Com um lado calculado não sobra conferência de fechamento.`);}
+    else{const f=p.fecho,rel=f>0?Math.round(p.perimetro/f):0;
+      tags.push(r.fechoSit==="ok"?`<span class="tag nat">✓ fecha (${br(f,2)} m)</span>`:r.fechoSit==="meh"?`<span class="tag warn">fecha com ${br(f,1)} m</span>`:`<span class="tag cut">não fecha (${br(f,0)} m)</span>`);
+      notas.push(`Erro de fechamento ${br(f,2)} m em ${fmtM(p.perimetro)} m de perímetro${rel?` (1:${rel.toLocaleString("pt-BR")})`:""}.${r.fechoSit==="ruim"?" <b>Algum rumo ou distância foi lido errado</b> — confira os lados.":""}`);}
+    if(p.cruza){tags.push(`<span class="tag cut">desenho se cruza</span>`);notas.push(`<b>O desenho se cruza</b> — sinal de rumo ou distância lido errado.`);}
+    let aTxt=`Área calculada <b style="color:var(--ink)">${br(p.areaHa,4)} ha</b>`;
+    if(p.areaEscrita){const a=p.areaEscrita;
+      aTxt+=` · escrita na matrícula ${br(a.ha,4)} ha${a.alq?" (alqueires × 2,42)":""} · diferença ${br(a.div,2)}%`;
+      tags.push(a.div<=2?`<span class="tag nat">✓ área da matrícula</span>`:`<span class="tag cut">área diverge ${br(a.div,0)}%</span>`);}
+    if(r.ccir){aTxt+=` · CCIR ${br(r.ccir.ha,2)} ha (${br(r.ccir.div,1)}%)`;
+      tags.push(r.ccir.ok?`<span class="tag nat">✓ CCIR</span>`:`<span class="tag cut">CCIR diverge ${br(r.ccir.div,0)}%</span>`);}
+    notas.push(aTxt+".");
+    if(r.fit){const g=r.fit;
+      tags.push(`<span class="tag ${g.dentro>=0.95?"nat":"warn"}">encaixe ${br((g.dentro*100),0)}%</span>`);
+      if(g.ambiguo) tags.push(`<span class="tag warn">posição ambígua</span>`);
+      notas.push(`Posição <b style="color:var(--ink)">estimada</b> pelo encaixe no limite do passo 1: ${br((g.dentro*100),1)}% da forma dentro, ocupando ${br((g.cobre*100),0)}% do limite; giro de ${br(Math.abs(g.giro),1)}° ${g.giro>=0?"(norte magnético a oeste)":"(norte magnético a leste)"}.`+
+        (Math.abs(g.giro)>30?` <b>Giro fora do comum para declinação magnética — confira se o encaixe está certo.</b>`:"")+
+        (g.ambiguo?` <b>Há outra posição quase tão boa</b> (o limite comporta a forma em mais de um lugar) — confira no Google Earth.`:"")+
+        ` Não é georreferenciamento.`);}
+    else if(!limiteRaster) notas.push(`<b>Sem posição no mapa:</b> memorial por rumo não tem coordenadas. Carregue o KML do CAR/INCRA no passo 1 e gere de novo para encaixar a forma.`);
+    else if(p.cruza) notas.push(`Encaixe não tentado porque o desenho se cruza.`);
+    else notas.push(`<b>A forma não coube no limite do passo 1</b> — confira se é o CAR certo ou se há lado lido errado.`);
+  }
+  const aberto=!p.completo||r.fechoSit==="ruim"||r.fechoSit==="calc"||p.cruza;
+  div.innerHTML=`<div class="prev">${r.verts?previewSvg(r.verts,carPolys):previewLocal(p.pts)}</div>
+    <div class="meta"><div class="ttl">${escHtml(r.nome)}</div><div class="tags">${tags.join("")}</div>
+    ${notas.map(n=>`<div class="note">${n}</div>`).join("")}
+    ${r.kml?`<button class="dl">⬇ Baixar ${escHtml(r.nome)}.kml</button>`:""}
+    <details class="lados"${aberto?" open":""}><summary>Conferir / corrigir os lados lidos (${p.lados.length})</summary>
+      <textarea spellcheck="false">${escHtml(textoDosLados(p))}</textarea>
+      <div class="ajuda">Um lado por linha: rumo (ex.: <code>12°18'53" SW</code>) ou azimute (<code>Az 192°18'53"</code>) e a distância em metros.
+        Troque cada <b>?</b> pelo valor da matrícula, inclua ou apague linhas e clique em Recalcular. O que vem depois de <code>#</code> é ignorado.</div>
+      <button class="rc">Recalcular</button></details></div>`;
+  if(r.kml) div.querySelector(".dl").onclick=()=>downloadKml(r.nome+".kml",r.kml);
+  div.querySelector(".rc").onclick=()=>{
+    const lados=ladosDoTexto(div.querySelector("textarea").value);
+    if(lados.length<3){setLog("São precisos pelo menos 3 lados.");return;}
+    const np=calcPerimetro(lados);np.posTexto=p.posTexto;np.areasPerto=p.areasPerto;np.areaEscrita=escolheArea(np);
+    addRumoResult(resolverRumo({nome:r.nome,metodo:"manual",mat:r.mat,haCcir:r.haCcir,p:np}),div);
+    setLog(`${r.nome}: recalculado.`);
+  };
+  const gi=generated.findIndex(g=>g.name===r.nome+".kml");
+  if(r.kml){if(gi>=0) generated[gi].kml=r.kml; else generated.push({name:r.nome+".kml",kml:r.kml});}
+  else if(gi>=0) generated.splice(gi,1);
+  $("#dlAll").classList.toggle("hidden",generated.length<2);
+  if(velho) velho.replaceWith(div); else $("#results").appendChild(div);
 }
 
 /* ===== execução ===== */
@@ -455,6 +938,11 @@ $("#run").onclick=async()=>{
   generated.length=0;
   const margin=+$("#margin").value||300;
   let nOk=0,nWarn=0,nErr=0;
+  // limite do passo 1: centro (para escolher o fuso) e grade (para encaixar memoriais por rumo)
+  limiteRaster=null; let ref=null;
+  if(carPolys.length){
+    try{limiteRaster=rasterLimite(carPolys);ref=limiteRaster.P.inv(limiteRaster.cx,limiteRaster.cy);}catch(e){limiteRaster=null;}
+  }
 
   for(let i=0;i<pdfFiles.length;i++){
     const f=pdfFiles[i];const nome=f.name.replace(/\.pdf$/i,"");
@@ -463,25 +951,48 @@ $("#run").onclick=async()=>{
       const buf=await f.arrayBuffer();
       const pdf=await pdfjsLib.getDocument({data:buf}).promise;
       const texto=await pdfText(pdf);
-      let {v,fmt}=extractVertices(texto);
+      let ctx={fuso:detectaFuso(texto),datum:detectaDatum(texto),ref};
+      let ex=extrair(texto,ctx);
       let metodo="nativo", incompleta=null;
 
-      if(!v.length){ // escaneado → tenta OCR no navegador
+      if(ex.tipo==="nenhum"){ // escaneado → tenta OCR no navegador
         try{
           setLog(`${nome}: PDF escaneado, rodando OCR (lento)…`);
           const t2=await ocrPdf(pdf,nome);
-          const r2=extractVertices(t2); v=r2.v; fmt=r2.fmt; metodo="ocr";
-          const esperados=countLongBlocks(t2);
-          if(esperados>v.length) incompleta={lidos:v.length,esperados};
+          ctx={fuso:detectaFuso(t2),datum:detectaDatum(t2),ref};
+          ex=extrair(t2,ctx); metodo="ocr";
+          if(ex.tipo==="coord"){const esperados=countLongBlocks(t2);
+            if(esperados>ex.v.length) incompleta={lidos:ex.v.length,esperados};}
+          // memorial por rumo com lado faltando (ou nada lido): 2ª leitura em outro modo do OCR
+          if(ex.tipo==="nenhum"||(ex.tipo==="rumo"&&precisaOutraLeitura(ex.perims))){
+            const t3=await ocrPdf(pdf,nome,"3");
+            const ctx3={fuso:detectaFuso(t3),datum:detectaDatum(t3),ref},ex3=extrair(t3,ctx3);
+            if(ex.tipo==="rumo"&&ex3.tipo==="rumo") ex={tipo:"rumo",perims:mesclarLeituras(ex.perims,ex3.perims)};
+            else if(ex.tipo==="nenhum"&&ex3.tipo!=="nenhum"){ex=ex3;ctx=ctx3;}
+          }
         }catch(err){
           addResult({nome,bad:true,scan:true,note:"PDF escaneado e o OCR não baixou neste ambiente. Salve este .html (botão Copiar) e abra no Chrome para o OCR rodar — ou processe no script Python."});
           nWarn++;continue;
         }
-        if(!v.length){
-          addResult({nome,bad:true,scan:true,note:"PDF escaneado: o OCR rodou mas não reconheceu coordenadas. Confira a página do memorial descritivo, ou rode no script Python."});
+        if(ex.tipo==="nenhum"){
+          addResult({nome,bad:true,scan:true,note:"PDF escaneado: o OCR rodou mas não reconheceu coordenadas nem rumos/distâncias. Confira a página do memorial descritivo, ou rode no script Python."});
           nWarn++;continue;
         }
       }
+
+      if(ex.tipo==="rumo"){ // memorial só com rumo/azimute e distância
+        const matnum=matriculaDoNome(f.name);
+        const haCcir=matnum&&ccirTable[matnum]!=null?ccirTable[matnum]:null;
+        ex.perims.forEach((p,k)=>{
+          const nomeK=ex.perims.length>1?`${nome} - perímetro ${k+1}`:nome;
+          const o=resolverRumo({nome:nomeK,metodo,mat:matnum,haCcir,p});
+          addRumoResult(o);
+          if(o.ok) nOk++; else nWarn++;
+        });
+        continue;
+      }
+
+      let {v,fmt}=ex;
       let removed=[];
       if(carPolys.length){const r=filterByCar(v,carPolys,margin);v=r.kept;removed=r.removed;}
       if(!v.length){addResult({nome,bad:true,note:"Todos os vértices caíram fora do CAR — verificar manualmente."});nWarn++;continue;}
@@ -500,7 +1011,8 @@ $("#run").onclick=async()=>{
         confere={mat:matnum, haOcr, haCcir:null};
       }
 
-      addResult({nome,fmt,metodo,count:v.length,removed,incompleta,confere,kml,verts:v});
+      addResult({nome,fmt,metodo,count:v.length,removed,incompleta,confere,kml,verts:v,
+        fuso:fmt==="utm"?{z:ctx.fusoUsado,fonte:ctx.fusoFonte}:null,datum:ctx.datum});
       if(removed.length||incompleta||(confere&&confere.haCcir!=null&&!confere.ok))nWarn++;else nOk++;
     }catch(e){addResult({nome,bad:true,note:"Erro ao ler o PDF: "+e.message});nErr++;}
   }
@@ -531,6 +1043,8 @@ function addResult(o){
           <span class="tag ${o.fmt==="utm"?"utm":"geo"}">${o.fmt==="utm"?"UTM / INCRA":"Geográfico"}</span>
           ${o.metodo==="ocr"?'<span class="tag scan">OCR (escaneado)</span>':'<span class="tag nat">texto nativo</span>'}
           <span class="tag">${o.count} vértices</span>
+          ${o.fuso?`<span class="tag${o.fuso.fonte==="estimado"?" warn":""}">fuso ${o.fuso.z}S (${o.fuso.fonte})</span>`:""}
+          ${o.datum&&o.datum!=="SIRGAS"?`<span class="tag warn">${nomeDatum(o.datum)} → SIRGAS 2000</span>`:""}
           ${o.removed.length?`<span class="tag cut">−${o.removed.length} fora</span>`:""}
           ${o.incompleta?`<span class="tag cut">incompleta</span>`:""}
           ${o.confere&&o.confere.haCcir!=null?(o.confere.ok?`<span class="tag nat">✓ área confere</span>`:`<span class="tag cut">⚠ área diverge ${o.confere.div.toFixed(0)}%</span>`):""}
