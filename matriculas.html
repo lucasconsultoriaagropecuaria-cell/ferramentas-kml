@@ -417,7 +417,8 @@ function filterByCar(verts,polys,margin){if(!polys.length)return{kept:verts,remo
 // 3) confere fechamento e área (escrita na matrícula e CCIR)  4) encaixa a forma no KML do
 // passo 1, girando e deslocando até caber. A posição é ESTIMADA — não é georreferenciamento.
 const _D="[0-9OolI]";   // dígito tolerante a OCR (O→0, l/I→1)
-const _ANG=`(${_D}{1,3})\\s*(?:(°|o(?=\\s*${_D}))\\s*(?:[-–]\\s*)?(?:(${_D}{1,3})\\s*['"°*]\\s*[&|!;:]?\\s*(?:(${_D}{1,2}(?:[.,]\\d{1,3})?)\\s*["'°]{0,2})?)?|(?:\\s+|\\s*[-–]\\s*)(${_D}{1,3})\\s*['"°*]\\s*[&|!;:]?\\s*(?:(${_D}{1,2}(?:[.,]\\d{1,3})?)\\s*["'°]{0,2})?)`;
+const _ANG=`(${_D}{1,3})\\s*(?:(°|o(?=\\s*${_D}))\\s*(?:[-–]\\s*)?(?:(${_D}{1,3})\\s*['"°*]\\s*[&|!;:/]?\\s*(?:(${_D}{1,2}(?:[.,]\\d{1,3})?)\\s*["'°]{0,2})?)?|(?:\\s+|\\s*[-–]\\s*)(${_D}{1,3})\\s*['"°*]\\s*[&|!;:/]?\\s*(?:(${_D}{1,2}(?:[.,]\\d{1,3})?)\\s*["'°]{0,2})?)`;
+const _ATE_Q=`\\s*["'°*]*\\s*[-–]?\\s*`;   // entre o ângulo e o quadrante: 48°55''SW, 72°43' - NW
 // grau marcado com ' (OCR): 05' 31' 49" SE
 const _ANG3=`(${_D}{2,3})\\s*'\\s*(${_D}{1,2})\\s*['°*]\\s*(${_D}{1,2}(?:[.,]\\d{1,3})?)\\s*["'°]{1,2}`;
 const _QUAD="(NE|SE|SW|SO|NW|NO|[Nn]ordeste|[Ss]udeste|[Ss]udoeste|[Nn]oroeste)(?![A-Z])";
@@ -455,7 +456,7 @@ function numDist(s){
 function lerLados(t){
   const L=[];let m;
   const sobrepoe=(a,b)=>L.some(s=>a<s.end&&b>s.pos);
-  const RA=new RegExp(_ANG+"\\s*[-–]?\\s*"+_QUAD,"g");                       // 12°18'53" SW
+  const RA=new RegExp(_ANG+_ATE_Q+_QUAD,"g");                                // 12°18'53" SW
   while((m=RA.exec(t))){const az=rumoAz(angDe(m,1),quadNorm(m[7]));
     if(az!=null) L.push({pos:m.index,end:m.index+m[0].length,az,raw:m[0].trim()});}
   const RB=new RegExp(_ANG3+"\\s*[-–]?\\s*"+_QUAD,"g");
@@ -506,6 +507,30 @@ function parear(L,D,t){
   return M.res.sort((a,b)=>a.pos-b.pos).filter((s,i,arr)=>!(s.az==null&&s.dist==null&&
     !arr.some(o=>o!==s&&Math.abs(o.pos-s.pos)<160)));
 }
+// Lado sem rumo e sem distância que segue um limite natural ("daí, segue pelo Rio Cana Brava
+// abaixo até o marco 06"): entra como lado a calcular pelo fechamento, em linha reta.
+const RE_FIM=/at[ée]\s+(?:encontrar\s+|atingir\s+|alcan[çc]ar\s+)?(?:novamente\s+)?(?:o|um|ao|a)\s+(?:marco|v[ée]rtice|ponto|piquete|estaca)/gi;
+const RE_SEGUE=/\b(segue|seguindo|acompanhando|margeando|desce|descendo|sobe|subindo)\b/i;
+const RE_NATURAL=/\b(rio|c[óo]rrego|ribeir[ãa]o|riacho|estrada|rodovia|cerca|represa|lago|lagoa|vertente|grota|brejo|vereda|margem|espig[ãa]o|divisor|cabeceira)\b/i;
+function pelo(f){return f?(/^(estrada|rodovia|cerca|represa|lagoa|vertente|grota|vereda|margem|cabeceira)$/.test(f)?"pela ":"pelo ")+f:"por um limite natural";}
+function doF(f){return f?(/^(estrada|rodovia|cerca|represa|lagoa|vertente|grota|vereda|margem|cabeceira)$/.test(f)?"da ":"do ")+f:"do limite";}
+function ladosNaturais(L,t){
+  const novos=[];let m,ant=0;RE_FIM.lastIndex=0;
+  while((m=RE_FIM.exec(t))){
+    const a=ant,b=m.index;ant=m.index+m[0].length;
+    if(b-a>600) continue;
+    if(L.some(l=>(l.pos>=a&&l.pos<b)||(l.dend!=null&&l.dend>a&&l.dend<=b))) continue;
+    const seg=t.slice(a,b);
+    if(seg.search(RE_QUEBRA)>=0||!RE_SEGUE.test(seg)||!RE_NATURAL.test(seg)) continue;
+    if(/\d+(?:[.,]\d+)?\s*(?:m\b|metros)/i.test(seg)) continue;
+    if(!L.some(l=>l.az!=null&&Math.abs(l.pos-b)<900)) continue;
+    // a feição é a que vem depois do "segue" (não a "margem" onde o marco anterior está cravado)
+    const depois=seg.slice(seg.search(RE_SEGUE)),fm=depois.match(RE_NATURAL)||seg.match(RE_NATURAL);
+    novos.push({pos:b-1,end:b,az:null,dist:null,natural:true,feicao:fm[1].toLowerCase(),
+      raw:seg.replace(/^[\s\d,;.]+/,"").trim().slice(-90)});
+  }
+  return novos.length?L.concat(novos).sort((x,y)=>x.pos-y.pos):L;
+}
 function areaShoelace(P){let s=0;for(let i=0,j=P.length-1;i<P.length;j=i++) s+=P[j][0]*P[i][1]-P[i][0]*P[j][1];return s/2;}
 function autoIntersecta(P){const n=P.length;
   const cr=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
@@ -519,8 +544,9 @@ function calcPerimetro(lados){
   let calc=null;
   if(falt.length===1&&L.length>=4){   // um lado só ilegível: sai do fechamento (aí não sobra conferência)
     let x=0,y=0;L.forEach(l=>{if(l!==falt[0]){const A=l.az*Math.PI/180;x+=l.dist*Math.sin(A);y+=l.dist*Math.cos(A);}});
-    const f=falt[0];calc={idx:L.indexOf(f),lidoAz:f.az,lidoDist:f.dist};
+    const f=falt[0];calc={idx:L.indexOf(f),lidoAz:f.az,lidoDist:f.dist,natural:!!f.natural,feicao:f.feicao||null};
     f.az=(Math.atan2(-x,-y)*180/Math.PI+360)%360;f.dist=Math.hypot(x,y);f.calc=true;
+    if(calc.lidoDist!=null) calc.dif=f.dist-calc.lidoDist;   // distância escrita x a que fecha: serve de conferência
   }
   const faltam=L.filter(l=>l.az==null||l.dist==null).length;
   if(faltam) return {lados:L,lidos,completo:false,faltam,pos:lados[0].pos,fim:lados[lados.length-1].dend||lados[lados.length-1].end};
@@ -559,8 +585,8 @@ function areasEscritas(t){
   while((m=RH.exec(t))) out.push({pos:m.index,ha:numArea(m[1]),raw:m[0].trim()});
   const RQ=/(\d{1,3}(?:\.\d{3})+(?:,\d{1,4})?)\s*(?:m²|m2\b|metros\s+quadrados)/gi;
   while((m=RQ.exec(t))) out.push({pos:m.index,ha:parseFloat(m[1].replace(/\./g,"").replace(",","."))/1e4,raw:m[0].trim()});
-  const RA=/(\d{1,4}(?:[.,]\d{1,4}){0,2})\s*alqueires/gi;   // alqueire paulista = 2,42 ha
-  while((m=RA.exec(t))) out.push({pos:m.index,ha:numArea(m[1])*2.42,raw:m[0].trim(),alq:true});
+  const RA=/(\d{1,4}(?:[.,]\d{1,4}){0,2})\s*(?:\([^)]{0,40}\)\s*)?alqueires/gi;   // paulista = 2,42 ha; goiano/mineiro = 4,84 ha
+  while((m=RA.exec(t))) for(const f of [2.42,4.84]) out.push({pos:m.index,ha:numArea(m[1])*f,raw:m[0].trim(),alq:f});
   return out.filter(a=>isFinite(a.ha)&&a.ha>0);
 }
 // área escrita perto do perímetro: a que bate (até 2%) ou, se nenhuma bate, a última antes dele
@@ -575,7 +601,7 @@ function escolheArea(p){
 }
 function extrairRumos(text){
   const t=normTxt(text);
-  const lados=parear(lerLados(t),lerDistancias(t),t);
+  const lados=ladosNaturais(parear(lerLados(t),lerDistancias(t),t),t);
   if(lados.filter(l=>l.az!=null).length<3) return [];
   const areas=areasEscritas(t);
   const perims=montarPerimetros(lados,t).filter(p=>p.lados.length>=3&&(!p.completo||p.areaHa>0.01));
@@ -627,21 +653,26 @@ function ladosDoTexto(txt){
     let s=linha.replace(/#.*$/,"").trim(); if(!s) return;
     s=s.replace(/^\d{1,3}\s*[|.)-]?\s+(?=\S)/,"");   // número do lado
     const t=" "+normTxt(s)+" ";let az=null,m;
-    if((m=new RegExp(_ANG+"\\s*[-–]?\\s*"+_QUAD).exec(t))) az=rumoAz(angDe(m,1),quadNorm(m[7]));
+    if((m=new RegExp(_ANG+_ATE_Q+_QUAD).exec(t))) az=rumoAz(angDe(m,1),quadNorm(m[7]));
     else if((m=new RegExp("\\b([NS])\\s*"+_ANG+"\\s*([EWOL])(?![A-Za-z])").exec(t))) az=rumoAz(angDe(m,2),m[1]+((m[8]==="E"||m[8]==="L")?"E":"W"));
     else if((m=new RegExp("^\\s*(?:az(?:imute)?\\.?\\s*)?"+_ANG,"i").exec(t))){const a=angDe(m,1);az=+a.dS+a.min/60+a.sec/3600;if(!(az<360))az=null;}
     const resto=m?t.slice(m.index+m[0].length):t;
     const dm=resto.match(/(\d{1,3}(?:\.\d{3})+(?:,\d{1,4})?|\d+(?:[.,]\d{1,4})?)(?!.*\d)/);
-    L.push({pos:i,end:i,az,dist:dm?numDist(dm[1]):null,raw:linha.trim(),ilegivel:az==null});
+    const com=(linha.match(/#(.*)$/)||[])[1]||"",nat=/sem rumo/i.test(com)&&/segue/i.test(com);
+    L.push({pos:i,end:i,az,dist:dm?numDist(dm[1]):null,raw:linha.trim(),ilegivel:az==null,
+      natural:nat,feicao:nat?((com.match(/segue\s+(?:o|a|pel[oa])?\s*([a-zà-ú]+)/i)||[])[1]||null):null});
   });
   return L;
 }
 function textoDosLados(p){
   return p.lados.map((l,i)=>{
     const n=String(i+1).padStart(2,"0");
-    const r=l.az==null?"?":(l.azimute?"Az "+fmtAng(l.az):fmtRumo(l.az));
-    let linha=`${n}  ${r.padEnd(15)} ${fmtM(l.dist).padStart(10)}`;
-    if(l.calc) linha+="   # calculado pelo fechamento (estava ilegível)";
+    // lado calculado volta com "?" no que faltava, para o Recalcular calcular de novo
+    const v=l.calc?{az:p.calc.lidoAz,dist:p.calc.lidoDist,azimute:l.azimute}:l;
+    const r=v.az==null?"?":(v.azimute?"Az "+fmtAng(v.az):fmtRumo(v.az));
+    let linha=`${n}  ${r.padEnd(15)} ${fmtM(v.dist).padStart(10)}`;
+    if(l.calc&&p.calc.natural) linha+=`   # segue ${pelo(p.calc.feicao)}, sem rumo nem distância na matrícula: pelo fechamento ${fmtRumo(l.az)} ${fmtM(l.dist)} m`;
+    else if(l.calc) linha+=`   # calculado pelo fechamento: ${fmtRumo(l.az)} ${fmtM(l.dist)} m`;
     else if(l.az==null||l.dist==null) linha+=`   # ilegível: "${String(l.raw||"").slice(0,70)}${l.draw&&!String(l.raw).includes(l.draw)?" … "+l.draw:""}"`;
     return linha;}).join("\n");
 }
@@ -813,7 +844,8 @@ async function ocrPdf(pdf,nome,psm){
     const vp=page.getViewport({scale});
     const cv=document.createElement("canvas"); cv.width=vp.width; cv.height=vp.height;
     const ctx=cv.getContext("2d");
-    await page.render({canvasContext:ctx,viewport:vp}).promise;
+    // intent "print": o pdf.js não espera requestAnimationFrame, que para quando a aba fica em segundo plano
+    await page.render({canvasContext:ctx,viewport:vp,intent:"print"}).promise;
     grayscale(ctx,cv.width,cv.height);
     // watchdog: se o worker congelar, reinicia e tenta a página mais uma vez
     let text=null;
@@ -857,16 +889,19 @@ function resolverRumo(o){
   if(limiteRaster&&!p.cruza){
     r.fit=encaixar(p.pts,limiteRaster);
     if(r.fit){
-      r.verts=r.fit.verts;
+      r.verts=r.fit.verts;r.fit.fraca=r.fit.cobre<0.5;
       const desc=`Memorial por rumo/distância posicionado por encaixe no limite do passo 1 (KML do CAR/INCRA): `+
         `${br((r.fit.dentro*100),1)}% da forma dentro do limite, giro de ${br(Math.abs(r.fit.giro),1)}°. `+
-        `Área ${br(p.areaHa,4)} ha; erro de fechamento ${p.fecho==null?"— (um lado calculado)":br(p.fecho,2)+" m"}. `+
+        `Área ${br(p.areaHa,4)} ha; erro de fechamento ${p.fecho!=null?br(p.fecho,2)+" m":
+          p.calc&&p.calc.natural?`— (lado ${p.calc.idx+1} ${pelo(p.calc.feicao)} sem medida, em linha reta)`:
+          p.calc&&p.calc.dif!=null?`— (lado ${p.calc.idx+1} sem rumo: o fechamento difere ${br(Math.abs(p.calc.dif),1)} m da distância escrita)`:"— (um lado calculado)"}. `+
+        (r.fit.ambiguo||r.fit.fraca?`A forma cabe em mais de um lugar do limite (ocupa ${br(r.fit.cobre*100,0)}% dele): posição fraca. `:"")+
         `POSIÇÃO ESTIMADA: não é georreferenciamento e não substitui levantamento.`;
       r.kml=buildKml(o.nome,r.verts,desc);
     }
   }
   const areaOk=(r.ccir?r.ccir.ok:true)&&(p.areaEscrita?p.areaEscrita.div<=2:true);
-  r.ok=r.fechoSit==="ok"&&areaOk&&!!r.fit&&r.fit.dentro>=0.95&&!r.fit.ambiguo&&!p.cruza;
+  r.ok=r.fechoSit==="ok"&&areaOk&&!!r.fit&&r.fit.dentro>=0.95&&!r.fit.ambiguo&&!r.fit.fraca&&!p.cruza;
   return r;
 }
 function escHtml(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
@@ -879,26 +914,38 @@ function addRumoResult(r,velho){
     tags.push(`<span class="tag cut">faltam ${p.faltam} lado(s)</span>`);
     notas.push(`<b>${p.faltam} lado(s) sem rumo ou sem distância legível.</b> Em "Conferir / corrigir os lados", troque cada <b>?</b> pelo valor da matrícula e clique em Recalcular.`);
   }else{
-    if(r.fechoSit==="calc"){const l=p.lados[p.calc.idx];
-      tags.push(`<span class="tag warn">1 lado calculado</span>`);
-      notas.push(`O lado ${p.calc.idx+1} estava ilegível e foi calculado pelo fechamento (${fmtRumo(l.az)}, ${fmtM(l.dist)} m) — confira com a matrícula. Com um lado calculado não sobra conferência de fechamento.`);}
+    if(r.fechoSit==="calc"){const c=p.calc,l=p.lados[c.idx],n=c.idx+1;
+      if(c.natural){
+        tags.push(`<span class="tag warn">lado ${n} em linha reta (${escHtml(c.feicao||"limite natural")})</span>`);
+        notas.push(`O lado ${n} segue ${escHtml(pelo(c.feicao))} e a matrícula não dá rumo nem distância: entrou <b>em linha reta</b>, calculado pelo fechamento (${fmtRumo(l.az)}, ${fmtM(l.dist)} m). Por isso a área calculada difere da área da matrícula (a curva ${escHtml(doF(c.feicao))} fica de fora), e não sobra conferência de fechamento.`);
+      }else if(c.dif!=null){
+        const tol=Math.max(3,p.perimetro/1000),conf=Math.abs(c.dif)<=tol;
+        tags.push(conf?`<span class="tag nat">✓ lado ${n} confere (${br(Math.abs(c.dif),1)} m)</span>`:`<span class="tag cut">não fecha (${br(Math.abs(c.dif),0)} m)</span>`);
+        notas.push(`O lado ${n} veio sem rumo (ilegível ou a matrícula não dá): pelo fechamento ele sai com ${fmtRumo(l.az)} e ${fmtM(l.dist)} m; a matrícula diz ${fmtM(c.lidoDist)} m — `+
+          (conf?`confere (diferença de ${br(Math.abs(c.dif),1)} m).`:`diferença de ${br(Math.abs(c.dif),1)} m. <b>Os rumos e distâncias não fecham entre si</b>: confira a leitura dos lados; se estiver igual à matrícula, o memorial original tem erro e a forma desenhada não é confiável.`));
+      }else{
+        tags.push(`<span class="tag warn">1 lado calculado</span>`);
+        notas.push(`O lado ${n} estava ilegível e foi calculado pelo fechamento (${fmtRumo(l.az)}, ${fmtM(l.dist)} m) — confira com a matrícula. Com um lado calculado não sobra conferência de fechamento.`);}}
     else{const f=p.fecho,rel=f>0?Math.round(p.perimetro/f):0;
       tags.push(r.fechoSit==="ok"?`<span class="tag nat">✓ fecha (${br(f,2)} m)</span>`:r.fechoSit==="meh"?`<span class="tag warn">fecha com ${br(f,1)} m</span>`:`<span class="tag cut">não fecha (${br(f,0)} m)</span>`);
       notas.push(`Erro de fechamento ${br(f,2)} m em ${fmtM(p.perimetro)} m de perímetro${rel?` (1:${rel.toLocaleString("pt-BR")})`:""}.${r.fechoSit==="ruim"?" <b>Algum rumo ou distância foi lido errado</b> — confira os lados.":""}`);}
     if(p.cruza){tags.push(`<span class="tag cut">desenho se cruza</span>`);notas.push(`<b>O desenho se cruza</b> — sinal de rumo ou distância lido errado.`);}
     let aTxt=`Área calculada <b style="color:var(--ink)">${br(p.areaHa,4)} ha</b>`;
     if(p.areaEscrita){const a=p.areaEscrita;
-      aTxt+=` · escrita na matrícula ${br(a.ha,4)} ha${a.alq?" (alqueires × 2,42)":""} · diferença ${br(a.div,2)}%`;
-      tags.push(a.div<=2?`<span class="tag nat">✓ área da matrícula</span>`:`<span class="tag cut">área diverge ${br(a.div,0)}%</span>`);}
+      aTxt+=` · escrita na matrícula ${br(a.ha,4)} ha${a.alq?` (alqueires × ${br(a.alq,2)})`:""} · diferença ${br(a.div,2)}%`;
+      const nat=p.calc&&p.calc.natural;
+      tags.push(a.div<=2?`<span class="tag nat">✓ área da matrícula</span>`:nat?`<span class="tag warn">área ≠ matrícula (lado em linha reta)</span>`:`<span class="tag cut">área diverge ${br(a.div,0)}%</span>`);}
     if(r.ccir){aTxt+=` · CCIR ${br(r.ccir.ha,2)} ha (${br(r.ccir.div,1)}%)`;
       tags.push(r.ccir.ok?`<span class="tag nat">✓ CCIR</span>`:`<span class="tag cut">CCIR diverge ${br(r.ccir.div,0)}%</span>`);}
     notas.push(aTxt+".");
     if(r.fit){const g=r.fit;
       tags.push(`<span class="tag ${g.dentro>=0.95?"nat":"warn"}">encaixe ${br((g.dentro*100),0)}%</span>`);
       if(g.ambiguo) tags.push(`<span class="tag warn">posição ambígua</span>`);
+      else if(g.fraca) tags.push(`<span class="tag warn">posição fraca</span>`);
       notas.push(`Posição <b style="color:var(--ink)">estimada</b> pelo encaixe no limite do passo 1: ${br((g.dentro*100),1)}% da forma dentro, ocupando ${br((g.cobre*100),0)}% do limite; giro de ${br(Math.abs(g.giro),1)}° ${g.giro>=0?"(norte magnético a oeste)":"(norte magnético a leste)"}.`+
         (Math.abs(g.giro)>30?` <b>Giro fora do comum para declinação magnética — confira se o encaixe está certo.</b>`:"")+
-        (g.ambiguo?` <b>Há outra posição quase tão boa</b> (o limite comporta a forma em mais de um lugar) — confira no Google Earth.`:"")+
+        (g.ambiguo?` <b>Há outra posição quase tão boa</b> (o limite comporta a forma em mais de um lugar) — confira no Google Earth.`:
+         g.fraca?` <b>A forma ocupa só ${br(g.cobre*100,0)}% do limite</b>: ela cabe em vários lugares e a posição é fraca. Se tiver o limite só desta matrícula (ou de um vizinho que divide marcos com ela), use-o no passo 1.`:"")+
         ` Não é georreferenciamento.`);}
     else if(!limiteRaster) notas.push(`<b>Sem posição no mapa:</b> memorial por rumo não tem coordenadas. Carregue o KML do CAR/INCRA no passo 1 e gere de novo para encaixar a forma.`);
     else if(p.cruza) notas.push(`Encaixe não tentado porque o desenho se cruza.`);
