@@ -14,6 +14,7 @@ carrossel/
 ├── engine.js            relógio mestre, parser dos data-*, música + SFX (Web Audio), API de export
 ├── render.mjs           exporta PNG (estático) e MP4 (animado, com áudio) por slide
 ├── verificar.mjs        confere as regras do CLAUDE.md antes do export (o render chama sozinho)
+├── corrigir.mjs         conserta sozinho o que o verificador acusa e não pede decisão
 ├── referencias/         acervo: carrosséis que você gostou (o Claude consulta antes de criar)
 └── kml-propriedade/     exemplo completo: "A matrícula vira KML em 2 min."
     ├── index.html
@@ -38,6 +39,16 @@ node carrossel/verificar.mjs --todos --resumo                        # todos, s�
 ```
 
 `✗` é erro (regra obrigatória), `⚠` é aviso (regra aproximada, você decide).
+
+**Corrigir** o que não precisa de decisão (edita só o `index.html`, não gera vídeo):
+tempos na grade de 0,25 s, entradas que terminam tarde, PNG estático (`data-hold`),
+saídas que faltam, partes paradas no frame 0, traço com preenchimento, som no
+elemento errado, volume de séries e fonte abaixo do mínimo. No fim ele lista o
+que sobrou para você (tipos de entrada, nº de slides, margem, sobreposição, copy).
+
+```bash
+node carrossel/corrigir.mjs carrossel/<slug>/index.html   # --todos para todos, --ver para só mostrar
+```
 O `render.mjs` roda a mesma verificação e não exporta se houver erro
 (`--sem-verificar` pula). Achou um defeito que ele não pegou? Acrescente a
 checagem no `verificar.mjs` em vez de mais uma linha no `CLAUDE.md`.

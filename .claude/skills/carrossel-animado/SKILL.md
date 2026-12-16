@@ -39,7 +39,9 @@ Primeiro as regras, de forma automática:
 node carrossel/verificar.mjs carrossel/<slug>/index.html
 ```
 
-Corrija até zerar os erros (✗). Ele confere formato, margens, tamanhos de
+Rode `node carrossel/corrigir.mjs carrossel/<slug>/index.html` para consertar
+sozinho o que não pede decisão (tempos, fonte mínima, hold, saídas, traço) e
+corrija o resto até zerar os erros (✗). Ele confere formato, margens, tamanhos de
 fonte, grade de tempo, entradas, saídas, frame de hold, sons, chrome, CTA,
 texto sobreposto e se o último frame é igual ao primeiro. Os avisos (⚠)
 são para julgar caso a caso. Depois, o que só o olho pega:

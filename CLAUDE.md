@@ -39,7 +39,7 @@ Ao criar ou editar um carrossel, leia `carrossel/README.md` e use a skill
 - Mantenha o chrome comum (marca, contador `n / total`, "arraste →", barra de progresso) via `<template id="chrome">`.
 
 **Entrega**
-- Antes de renderizar, rode `node carrossel/verificar.mjs carrossel/<slug>/index.html` e zere os **erros** (✗). Os avisos (⚠) são regras aproximadas: olhe e decida. O `render.mjs` roda a mesma verificação e recusa exportar com erro; use `--sem-verificar` só se o usuário pedir.
+- Antes de renderizar, rode `node carrossel/verificar.mjs carrossel/<slug>/index.html` e zere os **erros** (✗); `node carrossel/corrigir.mjs` conserta sozinho os que não pedem decisão (confira o PNG depois). Os avisos (⚠) são regras aproximadas: olhe e decida. O `render.mjs` roda a mesma verificação e recusa exportar com erro; use `--sem-verificar` só se o usuário pedir.
 - Sempre rode `node carrossel/render.mjs carrossel/<slug>/index.html --png-only`, olhe os PNGs e corrija sobreposições/cortes antes de gerar os MP4.
 - Depois do render completo, confira 1 frame no meio e 1 nos últimos 0,2 s de ao menos um MP4 (o fim deve estar vazio como o início).
 - Se o resultado ficou bom, registre em `carrossel/referencias/` (ver README de lá).
