@@ -33,13 +33,25 @@ impossível de inferir:
 
 ## 3. Verifique (obrigatório)
 
+Primeiro as regras, de forma automática:
+
+```bash
+node carrossel/verificar.mjs carrossel/<slug>/index.html
+```
+
+Corrija até zerar os erros (✗). Ele confere formato, margens, tamanhos de
+fonte, grade de tempo, entradas, saídas, frame de hold, sons, chrome, CTA,
+texto sobreposto e se o último frame é igual ao primeiro. Os avisos (⚠)
+são para julgar caso a caso. Depois, o que só o olho pega:
+
 ```bash
 node carrossel/render.mjs carrossel/<slug>/index.html --png-only
 ```
 
-Abra cada PNG e procure: texto cortado ou sobreposto, elementos fora da
-margem, título > 2 linhas, chip estourando a largura, frame de hold sem
-algum elemento. Corrija e repita. Depois:
+Abra cada PNG e procure o que o verificador não mede: hierarquia,
+equilíbrio, chip estourando a largura, elemento gráfico fora do lugar.
+Corrija e repita. Se achar um defeito que daria para medir, acrescente a
+checagem em `carrossel/verificar.mjs`. Depois:
 
 ```bash
 node carrossel/render.mjs carrossel/<slug>/index.html

@@ -11,6 +11,7 @@
      --slides 1,3     exporta só alguns slides (1-based)
      --music urbano   força a trilha (cinematic | intimista | urbano | none)
      --mute           vídeo sem áudio
+     --sem-verificar  pula o verificar.mjs (por padrão, erro de regra barra o export)
 
    requisitos: node 18+, playwright (npm i -D playwright  ·  npx playwright install chromium), ffmpeg no PATH
    ========================================================================== */
@@ -19,6 +20,7 @@ import { mkdirSync, writeFileSync, existsSync, rmSync } from 'node:fs';
 import { resolve, dirname, basename, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
+import { verificarArquivo, imprimir } from './verificar.mjs';
 
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
@@ -42,6 +44,16 @@ catch { try { ({ chromium } = require('/opt/node22/lib/node_modules/playwright')
 try { execSync('ffmpeg -version', { stdio: 'ignore' }); } catch { if (!pngOnly) { console.error('ffmpeg não encontrado no PATH'); process.exit(1); } }
 
 const browser = await chromium.launch();
+
+/* antes de gastar minutos renderizando, confere as regras do CLAUDE.md */
+if (!flag('--sem-verificar')) {
+  const ne = imprimir(await verificarArquivo(browser, htmlPath), { semAvisos: true });
+  if (ne) {
+    console.error(`\nexport cancelado: ${ne} erro${ne === 1 ? '' : 's'} de regra. Corrija e rode de novo`);
+    console.error('(detalhes e avisos: node carrossel/verificar.mjs ' + html + ' · para exportar mesmo assim: --sem-verificar)');
+    await browser.close(); process.exit(1);
+  }
+}
 const page = await browser.newPage({ viewport: { width: 1080, height: 1350 }, deviceScaleFactor: 1 });
 page.on('pageerror', e => console.error('erro na página:', e.message));
 await page.goto(pathToFileURL(htmlPath).href + '?export=1');

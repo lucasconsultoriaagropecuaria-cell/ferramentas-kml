@@ -334,5 +334,7 @@
     cues: i => S[i].sfx.slice(),
     setMusic: m => S.forEach(s => s.music = m),
     renderAudio,
+    /* o que o motor sabe tocar — usado pelo verificar.mjs para não ficar desatualizado */
+    catalogo: () => ({ sfx: Object.keys(SFX), musicas: Object.keys(MOODS) }),
   };
 })();

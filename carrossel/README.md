@@ -13,6 +13,7 @@ carrossel/
 ├── engine.css           presets de animação (entradas, saídas, loops) + tipografia 1080px
 ├── engine.js            relógio mestre, parser dos data-*, música + SFX (Web Audio), API de export
 ├── render.mjs           exporta PNG (estático) e MP4 (animado, com áudio) por slide
+├── verificar.mjs        confere as regras do CLAUDE.md antes do export (o render chama sozinho)
 ├── referencias/         acervo: carrosséis que você gostou (o Claude consulta antes de criar)
 └── kml-propriedade/     exemplo completo: "A matrícula vira KML em 2 min."
     ├── index.html
@@ -27,6 +28,19 @@ para ouvir o áudio sincronizado; troque a música na barra superior):
 ```
 carrossel/kml-propriedade/index.html
 ```
+
+**Verificar** as regras do `CLAUDE.md` (margens, fontes, tempos, saídas, sons,
+CTA, loop fechando…). Leva poucos segundos e não precisa de ffmpeg:
+
+```bash
+node carrossel/verificar.mjs carrossel/kml-propriedade/index.html   # um carrossel
+node carrossel/verificar.mjs --todos --resumo                        # todos, só a contagem
+```
+
+`✗` é erro (regra obrigatória), `⚠` é aviso (regra aproximada, você decide).
+O `render.mjs` roda a mesma verificação e não exporta se houver erro
+(`--sem-verificar` pula). Achou um defeito que ele não pegou? Acrescente a
+checagem no `verificar.mjs` em vez de mais uma linha no `CLAUDE.md`.
 
 **Exportar** para o Instagram (uma vez por máquina: `npm i -D playwright && npx playwright install chromium`, e `ffmpeg` no PATH):
 
@@ -72,7 +86,7 @@ declaram **o que** fazem e **quando**, por atributos:
 | `data-progress` | barra que acompanha o tempo do slide |
 
 No `<section>`: `data-dur` (duração), `data-hold` (instante do frame estático),
-`data-exit-dur`, `data-music` (`cinematic` `intimista` `urbano` `none`), `data-bpm`, `data-label`.
+`data-exit-dur`, `data-music` (`cinematic` `intimista` `urbano` `viola` `tenso` `none`), `data-bpm`, `data-label`.
 
 O JS lê esses atributos, monta as `@keyframes`, **pausa todas as animações** e
 passa a dirigi-las com um relógio mestre (`currentTime`). No preview o relógio é
