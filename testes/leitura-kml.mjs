@@ -8,11 +8,12 @@
    Monta KMLs de verdade (o do Matrículas → KML, o Consolidado do próprio Glebas,
    Google Earth com prefixo kml:, linha, só pontos, latin1, "&" solto...) e
    joga cada um no addFiles da página, como se o usuário arrastasse o arquivo.
-   Também confere que o bloco "LEITURA KML" é igual em todas as cópias.
+   Também confere que o bloco "LEITURA KML" é igual em todas as cópias, que os
+   links do index existem e que a cópia em ../gerador-kml (se houver) é igual.
    Nada sai do computador: a página roda de file:// e as bibliotecas da CDN
    são trocadas por stubs.
    ========================================================================== */
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { resolve, dirname, join, relative } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
@@ -28,6 +29,18 @@ catch { try { ({ chromium } = require('/opt/node22/lib/node_modules/playwright')
 
 let falhas = 0;
 const ok = (cond, msg) => { console.log(`  ${cond ? '✓' : '✗'} ${msg}`); if (!cond) falhas++; };
+
+/* 0. links do index e cópias no gerador-kml (pasta irmã, se existir) */
+const GERADOR = resolve(RAIZ, '..', 'gerador-kml');
+const PAGINAS = ['index.html', 'matriculas.html', 'glebas.html', 'coordenadas.html'];
+console.log('links e cópias');
+for (const raiz of [RAIZ, ...(existsSync(GERADOR) ? [GERADOR] : [])]) {
+  const idx = readFileSync(join(raiz, 'index.html'), 'utf8');
+  const locais = [...idx.matchAll(/href="([^"#:]+)"/g)].map(m => m[1]);
+  for (const h of locais) ok(existsSync(join(raiz, h)), `${relative(process.cwd(), join(raiz, 'index.html'))} → ${h} existe`);
+}
+if (existsSync(GERADOR)) for (const f of PAGINAS)
+  ok(existsSync(join(GERADOR, f)) && readFileSync(join(GERADOR, f), 'utf8') === readFileSync(join(RAIZ, f), 'utf8'), `gerador-kml/${f} igual à daqui`);
 
 /* 1. o bloco compartilhado é igual em todas as cópias */
 const bloco = f => { const s = readFileSync(f, 'utf8'); const m = /\/\* -+ LEITURA KML[\s\S]*?fim da LEITURA KML -+ \*\//.exec(s); return m ? m[0] : null; };

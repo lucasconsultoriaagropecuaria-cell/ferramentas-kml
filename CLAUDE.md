@@ -7,8 +7,10 @@ introduza chamadas a servidores externos nas ferramentas.
 
 ## Leitura de KML (`glebas.html`, `coordenadas.html`)
 
-O bloco "LEITURA KML" é igual nas duas páginas (e na cópia do `gerador-kml`).
-Ao mexer nele, rode `node testes/leitura-kml.mjs [../gerador-kml/coordenadas.html]`
+O bloco "LEITURA KML" é igual nas duas páginas. O repositório `gerador-kml` tem
+cópias idênticas de `index.html`, `matriculas.html`, `glebas.html` e `coordenadas.html`:
+ao mudar uma delas aqui, copie para lá. Rode `node testes/leitura-kml.mjs` (com o
+`gerador-kml` na pasta ao lado ele também confere as cópias e os links do index)
 e zere as falhas; um KML novo que der problema vira mais um caso nesse teste.
 
 ## Carrosséis animados (`carrossel/`)
