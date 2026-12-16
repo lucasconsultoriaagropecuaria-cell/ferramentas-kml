@@ -44,6 +44,7 @@ export const LIMITES = {
   saida: [0.4, 0.5],     // duração das saídas (s)
   saidaJanela: 0.6,      // saída começa no máximo dur − 0,6 s (padrão do motor) e termina até dur
   tiposEntrada: 3,       // tipos de data-in por slide
+  tiposNaoContam: [],    // presets que não contam como "tipo de entrada" (ex.: destaques e traços)
   irmaos: 0.25,          // intervalo mínimo entre irmãos com texto (aviso)
   sfxSlide: [6, 12],     // efeitos por slide ("~": aviso)
   loopDif: 0.001,        // fração de pixels diferentes tolerada entre 1º e último frame
@@ -187,7 +188,7 @@ async function inspecionar(L) {
       if (!['type', 'count'].includes(e.preset) && !L.entradaLonga.includes(e.preset) && (e.du < L.entrada[0] - EPS || e.du > L.entrada[1] + EPS))
         ad('erro', 'ritmo', `entrada "${e.preset}" de ${fmt(e.du)} s; use ${fmt(L.entrada[0])}–${fmt(L.entrada[1])} s`, e.el);
     }
-    const tipos = [...new Set(conteudo.filter(e => !['type', 'count'].includes(e.preset)).map(e => e.preset))];
+    const tipos = [...new Set(conteudo.filter(e => !['type', 'count', ...L.tiposNaoContam].includes(e.preset)).map(e => e.preset))];
     if (tipos.length > L.tiposEntrada) ad('erro', 'ritmo', `${tipos.length} tipos de entrada (${tipos.join(', ')}); o máximo é ${L.tiposEntrada}`);
 
     /* saída: todo conteúdo sai, junto, no fim */
