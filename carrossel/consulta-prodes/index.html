@@ -70,21 +70,21 @@
 <section class="slide s1" data-dur="6" data-hold="4.6" data-label="Capa">
   <div class="grid"></div>
   <svg class="map" viewBox="0 0 1080 1350" fill="none">
-    <path class="poly" d="M180 290 L540 200 L880 300 L900 580 L700 700 L380 720 L190 560 Z" data-out="fade" style="stroke:none" data-in="fade" data-at="1.75"/>
+    <path class="poly" d="M180 290 L540 200 L880 300 L900 580 L700 700 L380 720 L190 560 Z" data-out="fade" style="stroke:none;transform-box:fill-box;transform-origin:center" data-in="pop" data-at="1.75"/>
     <path class="poly" d="M180 290 L540 200 L880 300 L900 580 L700 700 L380 720 L190 560 Z" data-in="draw" data-at="0.5" data-dur="1.4" data-sfx="rise" data-out="fade" style="fill:none"/>
     <g class="pulse-wrap" data-loop="pulse 1.2">
-      <path class="alerta" d="M560 360 L720 330 L760 470 L600 510 Z" data-in="fade" data-at="2" data-dur="0.5" data-sfx="error" data-out="fade"/>
+      <path class="alerta" d="M560 360 L720 330 L760 470 L600 510 Z" style="transform-box:fill-box;transform-origin:center" data-in="pop" data-at="2" data-dur="0.5" data-sfx="error" data-out="fade"/>
     </g>
-    <text x="640" y="310" text-anchor="middle" style="font:800 30px Inter;fill:#ff8d73" data-in="fade" data-at="2.5" data-out="fade">desmatamento 2021?</text>
+    <text x="640" y="310" text-anchor="middle" style="font:800 30px Inter;fill:#ff8d73" data-in="rise" data-at="2.5" data-out="fade">desmatamento 2021?</text>
   </svg>
   <div class="badge-wrap" style="right:100px;top:150px" data-in="pop" data-at="3.25" data-sfx="pop" data-out="shrink"><div class="badge">GRÁTIS</div></div>
   <div class="col bottom" style="gap:22px">
-    <p class="eyebrow mute" data-in="fade" data-at="0.25" data-out="fade">consulta socioambiental por gleba</p>
+    <p class="eyebrow mute" data-in="rise" data-at="0.25" data-out="fade">consulta socioambiental por gleba</p>
     <h1 class="h1">
       <span style="display:block" data-in="rise" data-at="0.5" data-sfx="whoosh" data-out="up">Sua área passa</span>
-      <span style="display:block" data-in="rise" data-at="0.75" data-out="up">no pente-fino <em data-in="marker" data-at="1.5" data-sfx="swipe">do banco?</em></span>
+      <span style="display:block" data-in="rise" data-at="0.75" data-out="up">no pente-fino <em class="marker" style="background-size:100% 100%">do banco?</em></span>
     </h1>
-    <p class="p mute" data-in="fade" data-at="2" data-out="fade">Descubra em minutos — antes que a análise descubra por você.</p>
+    <p class="p mute" data-in="rise" data-at="2" data-out="fade">Descubra em minutos — antes que a análise descubra por você.</p>
   </div>
 </section>
 
@@ -111,19 +111,19 @@
   <div class="grid"></div>
   <div class="col top">
     <h2 class="h2" data-in="rise" data-at="0.5" data-sfx="whoosh" data-out="up">Arraste o <span class="lime">KML</span><br>da área</h2>
-    <div class="dropzone" data-in="fade" data-at="1" data-out="fade" style="margin-top:16px">
+    <div class="dropzone" data-in="rise" data-at="1" data-out="fade" style="margin-top:16px">
       <div data-in="drop" data-at="1.25" data-sfx="thud"><div class="file"><i>📍</i>fazenda_boa_vista.kml</div></div>
       <div class="bar"><i data-in="grow" data-at="1.75" data-dur="1.4" data-ease="inout" data-sfx="rise"></i></div>
-      <p class="small mute" data-in="fade" data-at="2.0">cruzando com as bases públicas oficiais…</p>
+      <p class="small mute" data-in="rise" data-at="2.0">cruzando com as bases públicas oficiais…</p>
     </div>
     <div class="checks" style="margin-top:22px">
-      <div class="row" data-in="left" data-at="3.25" data-sfx="tick" data-out="left"><span class="lbl">PRODES · desmatamento por ano</span><span class="val">ok</span></div>
-      <div class="row" data-in="left" data-at="3.5" data-sfx="tick" data-out="left"><span class="lbl">Embargos federais</span><span class="val">ok</span></div>
-      <div class="row" data-in="left" data-at="4" data-sfx="ding" data-out="left"><span class="lbl">DETER · alerta recente</span><span class="val warn">1 aviso</span></div>
+      <div class="row" data-in="rise" data-at="3.25" data-sfx="tick" data-out="left"><span class="lbl">PRODES · desmatamento por ano</span><span class="val">ok</span></div>
+      <div class="row" data-in="rise" data-at="3.5" data-sfx="tick" data-out="left"><span class="lbl">Embargos federais</span><span class="val">ok</span></div>
+      <div class="row" data-in="rise" data-at="4" data-sfx="ding" data-out="left"><span class="lbl">DETER · alerta recente</span><span class="val warn">1 aviso</span></div>
     </div>
   </div>
   <div class="col bottom">
-    <p class="foot" data-in="fade" data-at="4.25" data-out="fade" data-dur="0.5">Aceita KML, shapefile do SICAR ou o número do CAR.</p>
+    <p class="foot" data-in="rise" data-at="4.25" data-out="fade" data-dur="0.5">Aceita KML, shapefile do SICAR ou o número do CAR.</p>
   </div>
 </section>
 
@@ -132,12 +132,12 @@
   <div class="grid"></div>
   <div class="col top" style="gap:24px">
     <h2 class="h2" data-in="rise" data-at="0.5" data-sfx="whoosh" data-out="up">Sai um <span class="lime">extrato</span><br>pra guardar no dossiê</h2>
-    <div class="card" data-in="drop" data-at="1.25" data-sfx="thud" data-out="down" style="margin-top:10px">
+    <div class="card" data-in="rise" data-at="1.25" data-out="down" style="margin-top:10px">
       <p class="small mute" style="margin-bottom:16px">EXTRATO SOCIOAMBIENTAL · Faz. Boa Vista</p>
       <div class="checks">
-        <div class="row" style="background:transparent" data-in="fade" data-at="1.75"><span class="lbl">Mapa da área com os cruzamentos</span><svg class="ck" viewBox="0 0 56 56"><circle cx="28" cy="28" r="28" data-in="pop" data-at="2"/><path d="M16 29l8 8 16-17" data-in="draw" data-at="2.25" data-dur="0.3" data-sfx="ding" data-sfx-gain=".5"/></svg></div>
-        <div class="row" style="background:transparent" data-in="fade" data-at="2.5"><span class="lbl">Histórico PRODES ano a ano</span><svg class="ck" viewBox="0 0 56 56"><circle cx="28" cy="28" r="28" data-in="pop" data-at="2.75"/><path d="M16 29l8 8 16-17" data-in="draw" data-at="2.75" data-dur="0.3" data-sfx="ding" data-sfx-gain=".5"/></svg></div>
-        <div class="row" style="background:transparent" data-in="fade" data-at="3.25"><span class="lbl">Situação do CAR + demonstrativo</span><svg class="ck" viewBox="0 0 56 56"><circle cx="28" cy="28" r="28" data-in="pop" data-at="3.5"/><path d="M16 29l8 8 16-17" data-in="draw" data-at="3.5" data-dur="0.3" data-sfx="success"/></svg></div>
+        <div class="row" style="background:transparent" data-in="rise" data-at="1.75"><span class="lbl">Mapa da área com os cruzamentos</span><svg class="ck" viewBox="0 0 56 56"><circle cx="28" cy="28" r="28" data-in="pop" data-at="2"/><path d="M16 29l8 8 16-17" data-in="draw" data-at="2.25" data-dur="0.3" data-sfx="ding" data-sfx-gain=".5"/></svg></div>
+        <div class="row" style="background:transparent" data-in="rise" data-at="2.5"><span class="lbl">Histórico PRODES ano a ano</span><svg class="ck" viewBox="0 0 56 56"><circle cx="28" cy="28" r="28" data-in="pop" data-at="2.75"/><path d="M16 29l8 8 16-17" data-in="draw" data-at="2.75" data-dur="0.3" data-sfx="ding" data-sfx-gain=".5"/></svg></div>
+        <div class="row" style="background:transparent" data-in="rise" data-at="3.25"><span class="lbl">Situação do CAR + demonstrativo</span><svg class="ck" viewBox="0 0 56 56"><circle cx="28" cy="28" r="28" data-in="pop" data-at="3.5"/><path d="M16 29l8 8 16-17" data-in="draw" data-at="3.5" data-dur="0.3" data-sfx="success"/></svg></div>
       </div>
     </div>
   </div>
@@ -155,9 +155,9 @@
     <h1 class="h1" style="display:block" data-in="rise" data-at="1.0" data-sfx="whoosh" data-sfx-gain=".6" data-out="up"><em data-in="marker" data-at="1.5" data-dur="0.8" data-sfx="swipe">Em minutos.</em></h1>
   </div>
   <div class="col bottom" style="gap:26px">
-    <p class="p mute" data-in="fade" data-at="2.25" data-out="fade">Rode a consulta antes de protocolar —<br>surpresa boa é a que não existe.</p>
+    <p class="p mute" data-in="rise" data-at="2.25" data-out="fade">Rode a consulta antes de protocolar —<br>surpresa boa é a que não existe.</p>
     <div data-loop="pulse 1.5" style="width:max-content"><div class="cta" data-in="pop" data-at="3.0" data-sfx="success" data-out="shrink">Link na bio →</div></div>
-    <p class="foot" data-in="fade" data-at="3.75" data-out="fade">Bases públicas: INPE, IBAMA, ICMBio, FUNAI, SICAR.<br>Salva e manda pra quem vai pedir crédito.</p>
+    <p class="foot" data-in="rise" data-at="3.75" data-out="fade">Bases públicas: INPE, IBAMA, ICMBio, FUNAI, SICAR.<br>Salva e manda pra quem vai pedir crédito.</p>
   </div>
 </section>
 

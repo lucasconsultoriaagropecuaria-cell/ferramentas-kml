@@ -12,12 +12,16 @@
      estrutura   som no elemento errado (ticker/type vão para o contador/digitação),
                  saída faltando (data-out="fade"), partes paradas no frame 0
                  (o grupo ganha data-in="fade"), volume de séries (data-sfx-gain=".5")
+     tipos       mais de 3 tipos de entrada no slide: troca dentro da mesma família de
+                 movimento, nesta ordem: left/right/sink/blur/wipe → rise, zoom/spin → pop,
+                 fade → rise (só em texto/bloco sem transform próprio e sem data-loop;
+                 forma de SVG continua fade). O que não fechar em 3 fica para você.
      tempo       data-at na grade de 0,25 s sem juntar irmãos; entradas fora de 0,5–0,8 s
      fim         entradas que terminam depois de dur − 1,2 s (mantendo a ordem) e o data-hold
      fonte       texto abaixo do mínimo (legenda 26, corpo 36, título 76): sobe o
                  font-size na regra CSS do carrossel (ou no style do elemento)
    Depois roda o verificador e lista o que sobrou para você (sobreposição,
-   margem, tipos de entrada, número de slides, copy…).
+   margem, tipos de entrada que não fecharam, número de slides, copy…).
    ========================================================================== */
 import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
 import { resolve, dirname, join, relative } from 'node:path';
@@ -25,7 +29,7 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 import { LIMITES, verificarArquivo, imprimir, abrirNavegador } from './verificar.mjs';
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
-export const ETAPAS = ['traço', 'estrutura', 'tempo', 'fim', 'fonte'];
+export const ETAPAS = ['traço', 'estrutura', 'tipos', 'tempo', 'fim', 'fonte'];
 
 /* =================== roda DENTRO da página: decide o que mudar =================== */
 async function planejar([L, etapa]) {
@@ -116,6 +120,37 @@ async function planejar([L, etapa]) {
       s.querySelectorAll('[data-sfx]').forEach(el => { if (isChrome(el)) return; const k = el.parentElement.parentElement && el.parentElement.children.length === 1 ? el.parentElement.parentElement : el.parentElement; const t = el.dataset.sfx; const kk = k; if (!porPai.has(kk)) porPai.set(kk, new Map()); const m = porPai.get(kk); if (!m.has(t)) m.set(t, []); m.get(t).push(el); });
       for (const m of porPai.values()) for (const [t, els] of m) if (els.length >= 3 && !['ticker', 'type'].includes(t))
         els.slice(1).forEach(el => { if (!(el.dataset.sfxGain != null && +el.dataset.sfxGain <= .6)) op(el, { set: { 'data-sfx-gain': '.5' } }); });
+    }
+
+    if (etapa === 'tipos') {
+      const conta = [...s.querySelectorAll('[data-in]')].filter(el => !isChrome(el) && !(L.tiposNaoContam || []).includes(el.dataset.in));
+      const novo = new Map();
+      const tipos = () => new Set(conta.map(el => novo.get(el) || el.dataset.in));
+      const antes = [...tipos()];
+      if (antes.length > L.tiposEntrada) {
+        C.seek(si, info[si].hold);
+        const MOVE = ['left', 'right', 'sink', 'blur'], SEM_TRANSFORM = ['fade', 'wipe', 'wipe-up'];
+        /* rise/pop mexem em transform: só onde isso não apaga um transform do próprio elemento nem briga com data-loop */
+        const aceita = (el, para) => {
+          if (el.dataset.loop) return false;
+          if (el instanceof SVGElement && !(el instanceof SVGTextContentElement)) return false;
+          if (el.hasAttribute('transform')) return false;
+          if (SEM_TRANSFORM.includes(el.dataset.in) && getComputedStyle(el).transform !== 'none') return false;
+          return true;
+        };
+        const FAMILIAS = [{ de: [...MOVE, 'wipe', 'wipe-up'], para: 'rise' }, { de: ['zoom', 'spin'], para: 'pop' }, { de: ['fade'], para: 'rise' }];
+        for (const f of FAMILIAS) {
+          if (tipos().size <= L.tiposEntrada) break;
+          const n0 = tipos().size, prova = new Map(novo);
+          conta.filter(el => f.de.includes(novo.get(el) || el.dataset.in) && aceita(el, f.para)).forEach(el => prova.set(el, f.para));
+          const n1 = new Set(conta.map(el => prova.get(el) || el.dataset.in)).size;
+          if (n1 < n0) prova.forEach((v, k) => novo.set(k, v));
+        }
+        novo.forEach((para, el) => op(el, { set: { 'data-in': para } }));
+        const depois = [...tipos()];
+        if (depois.length < antes.length) notas.push(`${nome}: ${antes.length} → ${depois.length} tipos de entrada (${antes.filter(x => !depois.includes(x)).join(', ')} → ${[...new Set(novo.values())].join(', ')})`);
+        if (depois.length > L.tiposEntrada) notas.push(`${nome}: ainda ${depois.length} tipos (${depois.join(', ')}): decida à mão`);
+      }
     }
 
     if (etapa === 'tempo') {
@@ -296,11 +331,12 @@ export async function corrigirArquivo(browser, arquivo, { gravar = true } = {}) 
       writeFileSync(arquivo, src);   // a página lê do disco: grava a versão da etapa anterior
       await page.goto(pathToFileURL(arquivo).href + '?export=1');
       const plano = await page.evaluate(planejar, [LIMITES, etapa]);
-      if (!plano.ops.length && !plano.css.length && etapa !== 'tempo') continue;
+      const notas = () => log.push(...plano.notas.map(n => `${etapa.padEnd(9)} ${n}`));
+      if (!plano.ops.length && !plano.css.length && etapa !== 'tempo') { notas(); continue; }
       const antes = src;
       src = aplicar(src, plano, etapa);
+      notas();
       if (src === antes) continue;
-      log.push(...plano.notas.map(n => `${etapa.padEnd(9)} ${n}`));
       const soltos = plano.ops.filter(o => o.set && o.set['data-at'] && Object.keys(o.set).length === 1).length;
       if (etapa === 'tempo' && soltos) log.push(`tempo     ${soltos} instante(s) levados para a grade de ${String(LIMITES.grade).replace('.', ',')} s`);
       else if (!plano.notas.length && plano.ops.length) log.push(`${etapa.padEnd(9)} ${plano.ops.length} ajuste(s)`);

@@ -30,7 +30,7 @@ const AQUI = dirname(fileURLToPath(import.meta.url));
 /* números do CLAUDE.md — mude aqui (e lá) se a regra mudar */
 export const LIMITES = {
   W: 1080, H: 1350,
-  slides: [5, 8],
+  slides: [4, 8],
   margem: 90,            // px de margem segura
   rodape: 140,           // px inferiores sem texto importante (barra + "arraste")
   titulo: 76, corpo: 36, legenda: 26, pesoTitulo: 700,   // px em 1080

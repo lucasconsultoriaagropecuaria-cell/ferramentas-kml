@@ -43,8 +43,10 @@ node carrossel/verificar.mjs --todos --resumo                        # todos, s�
 **Corrigir** o que não precisa de decisão (edita só o `index.html`, não gera vídeo):
 tempos na grade de 0,25 s, entradas que terminam tarde, PNG estático (`data-hold`),
 saídas que faltam, partes paradas no frame 0, traço com preenchimento, som no
-elemento errado, volume de séries e fonte abaixo do mínimo. No fim ele lista o
-que sobrou para você (tipos de entrada, nº de slides, margem, sobreposição, copy).
+elemento errado, volume de séries, fonte abaixo do mínimo e mais de 3 tipos de
+entrada (troca dentro da mesma família: `fade`/`left`/`right` → `rise`,
+`zoom`/`spin` → `pop`). No fim ele lista o que sobrou para você (tipos que não
+fecharam, nº de slides, margem, sobreposição, copy).
 
 ```bash
 node carrossel/corrigir.mjs carrossel/<slug>/index.html   # --todos para todos, --ver para só mostrar

@@ -18,7 +18,7 @@ impossível de inferir:
 
 - **Público e dor**: quem vê, o que incomoda, o que ganha.
 - **Promessa do gancho** (slide 1): uma frase, concreta, com prova visual (número, objeto, antes/depois).
-- **Estrutura**: 5–8 slides, um título por slide, 1 ideia por slide, último = CTA. Liste título + sub + elemento visual de cada um.
+- **Estrutura**: 4–8 slides, um título por slide, 1 ideia por slide, último = CTA. Liste título + sub + elemento visual de cada um.
 - **Referência**: se o usuário passou site/produto/imagem, extraia paleta, tom de voz, nomes reais, prints ou formas que valham ser reproduzidas em CSS/SVG. Se citou fidelidade (baixa/média/alta), respeite.
 - **Tom de copy**: automático (escolha), natural, didático, storyteller, especialista ou viral. Aplique em todos os textos.
 - **Identidade**: paleta (padrão: a do repositório — verdes + lima `#c5f26b` + creme `#f3f1e6`), fonte Inter, chrome comum.

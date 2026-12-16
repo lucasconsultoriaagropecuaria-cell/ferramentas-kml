@@ -17,7 +17,7 @@ Ao criar ou editar um carrossel, leia `carrossel/README.md` e use a skill
 `carrossel-animado`. Regras obrigatórias:
 
 **Formato**
-- 1080×1350 (4:5), 5 a 8 slides, cada um `<section class="slide">` em `carrossel/<slug>/index.html`, usando `../engine.css` e `../engine.js`. Nunca reescreva o motor para um carrossel; se faltar um preset, adicione-o ao motor com nome genérico.
+- 1080×1350 (4:5), 4 a 8 slides, cada um `<section class="slide">` em `carrossel/<slug>/index.html`, usando `../engine.css` e `../engine.js`. Nunca reescreva o motor para um carrossel; se faltar um preset, adicione-o ao motor com nome genérico.
 - Margem segura de 90 px. Nada de texto importante nos 140 px inferiores (barra de progresso e "arraste").
 - Tamanhos mínimos em 1080 px: título 76 px, corpo 36 px, legenda 26 px. Peso 700+ nos títulos. Máximo ~12 palavras por título, ~25 por slide.
 

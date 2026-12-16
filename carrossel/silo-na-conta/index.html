@@ -53,7 +53,7 @@
   .ruler .track{position:relative;height:56px;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden}
   .ruler .track i{display:block;height:100%;background:var(--lime);transform-origin:left;border-radius:999px}
   .ruler .cap{position:absolute;right:18px;top:50%;transform:translateY(-50%);font-weight:800;font-size:28px;color:var(--mute)}
-  .ruler .val{position:absolute;left:18px;top:50%;transform:translateY(-50%);font-weight:900;font-size:30px;color:var(--g900)}
+  .ruler .val{position:absolute;left:18px;top:0;bottom:0;display:flex;align-items:center;font-weight:900;font-size:30px;color:var(--g900)}
   .ruler .val.out{color:var(--cream)}
 
   /* linha do tempo (slide 4) */
@@ -88,18 +88,18 @@
     </g>
     <rect class="shell" x="80" y="150" width="200" height="360" rx="18" data-in="draw" data-at="0.5" data-dur="1.0"/>
     <path class="roof" d="M60 150 L180 60 L300 150" data-in="draw" data-at="1" data-dur="0.7"/>
-    <line class="shell" x1="120" y1="510" x2="120" y2="548" data-in="fade" data-at="1"/>
-    <line class="shell" x1="240" y1="510" x2="240" y2="548" data-in="fade" data-at="1"/>
-    <text x="180" y="345" text-anchor="middle" style="font:900 56px Inter;fill:#0e2318" data-in="fade" data-at="3.0">3.000 t</text>
+    <line class="shell" x1="120" y1="510" x2="120" y2="548" data-in="draw" data-dur="0.5" data-at="1"/>
+    <line class="shell" x1="240" y1="510" x2="240" y2="548" data-in="draw" data-dur="0.5" data-at="1"/>
+    <text x="180" y="345" text-anchor="middle" style="font:900 56px Inter;fill:#0e2318" data-in="rise" data-at="3.0">3.000 t</text>
   </svg>
-  <div class="badge-wrap" style="left:90px;top:160px" data-in="pop" data-at="3.5" data-sfx="pop" data-out="shrink"><div class="badge">EXEMPLO<br>ILUSTRATIVO</div></div>
+  <div class="badge-wrap" style="left:90px;top:160px" data-in="rise" data-at="3.5" data-sfx="pop" data-out="shrink"><div class="badge">EXEMPLO<br>ILUSTRATIVO</div></div>
   <div class="col bottom" style="gap:22px">
-    <p class="eyebrow mute" data-in="fade" data-at="0.25" data-out="fade">PCA · linha na prática</p>
+    <p class="eyebrow mute" data-in="rise" data-at="0.25" data-out="fade">PCA · linha na prática</p>
     <h1 class="h1">
       <span style="display:block" data-in="rise" data-at="0.5" data-sfx="whoosh" data-out="up">O silo se paga?</span>
-      <span style="display:block" data-in="rise" data-at="0.75" data-out="up"><em data-in="marker" data-at="1.5" data-sfx="swipe">A conta na mesa.</em></span>
+      <span style="display:block" data-in="rise" data-at="0.75" data-out="up"><em class="marker" style="background-size:100% 100%">A conta na mesa.</em></span>
     </h1>
-    <p class="p mute" data-in="fade" data-at="2" data-out="fade">3.000 toneladas, até 8% ao ano,<br>sem tirar um real do bolso agora.</p>
+    <p class="p mute" data-in="rise" data-at="2" data-out="fade">3.000 toneladas, até 8% ao ano,<br>sem tirar um real do bolso agora.</p>
   </div>
 </section>
 
@@ -129,18 +129,18 @@
   <div class="grid"></div>
   <div class="col top">
     <h2 class="h2" data-in="rise" data-at="0.5" data-sfx="whoosh" data-out="up">O juro de 8% tem<br>uma régua: <span class="lime">12.000 t</span></h2>
-    <div class="ruler" style="margin-top:30px" data-in="fade" data-at="1.0" data-out="fade">
+    <div class="ruler" style="margin-top:30px" data-in="rise" data-at="1.0" data-out="fade">
       <p class="lbl">o que você JÁ TEM de armazém</p>
-      <div class="track"><i data-in="grow" data-at="1.25" data-dur="0.8" data-ease="out" style="width:6%"></i><span class="val out" data-in="fade" data-at="2.0">0 t</span><span class="cap">12.000 t</span></div>
+      <div class="track"><i data-in="grow" data-at="1.25" data-dur="0.8" data-ease="out" style="width:6%"></i><span class="val out" data-in="rise" data-at="2.0">0 t</span><span class="cap">12.000 t</span></div>
     </div>
-    <div class="ruler" style="margin-top:26px" data-in="fade" data-at="2.5" data-out="fade">
+    <div class="ruler" style="margin-top:26px" data-in="rise" data-at="2.5" data-out="fade">
       <p class="lbl">o que você vai FINANCIAR</p>
-      <div class="track"><i data-in="grow" data-at="2.75" data-dur="1.0" data-ease="out" style="width:25%" data-sfx="rise"></i><span class="val" data-in="fade" data-at="3.5">3.000 t</span><span class="cap">12.000 t</span></div>
+      <div class="track"><i data-in="grow" data-at="2.75" data-dur="1.0" data-ease="out" style="width:25%" data-sfx="rise"></i><span class="val" data-in="rise" data-at="3.5">3.000 t</span><span class="cap">12.000 t</span></div>
     </div>
   </div>
   <div class="col bottom" style="gap:16px">
     <div class="chip lime" data-in="pop" data-at="4" data-sfx="success" data-out="down"><svg class="ck" viewBox="0 0 56 56" style="width:40px;height:40px"><circle cx="28" cy="28" r="28" style="fill:#0e2318"/><path d="M16 29l8 8 16-17" style="stroke:#cbe96a"/></svg>Dentro das duas réguas → até 8% a.a.</div>
-    <p class="foot" data-in="fade" data-at="4.25" data-out="fade" data-dur="0.5">Estourou qualquer uma? A taxa vai a até 9,5%.</p>
+    <p class="foot" data-in="rise" data-at="4.25" data-out="fade" data-dur="0.5">Estourou qualquer uma? A taxa vai a até 9,5%.</p>
   </div>
 </section>
 
@@ -200,11 +200,11 @@
   <div class="col top" style="gap:26px">
     <h1 class="h1" data-in="rise" data-at="0.5" data-sfx="whoosh" data-out="up">50 mil sacas<br>guardadas por safra.</h1>
     <p class="h3" data-in="rise" data-at="1.25" data-out="up">Cada <em data-in="marker" data-at="2" data-sfx="swipe">R$ 1 por saca</em> capturado<br>= <span class="lime">R$ 50 mil no ano.</span></p>
-    <p class="p mute" data-in="fade" data-at="2.5" data-out="fade">Espera, secagem própria, frete fora do pico.<br>A viabilidade é essa comparação — sem promessa de preço.</p>
+    <p class="p mute" data-in="rise" data-at="2.5" data-out="fade">Espera, secagem própria, frete fora do pico.<br>A viabilidade é essa comparação — sem promessa de preço.</p>
   </div>
   <div class="col bottom" style="gap:24px">
     <div data-loop="pulse 1.5" style="width:max-content"><div class="cta" data-in="pop" data-at="3.5" data-sfx="success" data-out="shrink">Salva e faz a conta da sua colheita</div></div>
-    <p class="foot" data-in="fade" data-at="4" data-out="fade">Números ilustrativos · operação sujeita à análise do banco<br>Fontes: Circular BNDES 97/2026 · MCR 11-9 e 7-7</p>
+    <p class="foot" data-in="rise" data-at="4" data-out="fade">Números ilustrativos · operação sujeita à análise do banco<br>Fontes: Circular BNDES 97/2026 · MCR 11-9 e 7-7</p>
   </div>
 </section>
 
