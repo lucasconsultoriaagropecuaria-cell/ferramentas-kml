@@ -5,6 +5,12 @@ Páginas HTML estáticas, sem build, em pt-BR. Identidade: verdes (`#173a16`,
 navegador do usuário e **nenhum documento sai do computador dele**; não
 introduza chamadas a servidores externos nas ferramentas.
 
+## Leitura de KML (`glebas.html`, `coordenadas.html`)
+
+O bloco "LEITURA KML" é igual nas duas páginas (e na cópia do `gerador-kml`).
+Ao mexer nele, rode `node testes/leitura-kml.mjs [../gerador-kml/coordenadas.html]`
+e zere as falhas; um KML novo que der problema vira mais um caso nesse teste.
+
 ## Carrosséis animados (`carrossel/`)
 
 Ao criar ou editar um carrossel, leia `carrossel/README.md` e use a skill

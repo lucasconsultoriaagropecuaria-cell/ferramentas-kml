@@ -110,27 +110,130 @@ function extrairCoords(texto){
   return arr.map(x=>[x[1],x[2]]);   // [lat, lon]
 }
 
-/* ---------- LEITURA KML ---------- */
-async function lerKML(file){
-  const txt = await file.text();
-  const doc = new DOMParser().parseFromString(txt,"text/xml");
-  const node = doc.getElementsByTagName("coordinates")[0];
-  let coords=[];
-  if(node){
-    for(const tok of node.textContent.trim().split(/\s+/)){
-      const p = tok.split(",");
-      if(p.length>=2) coords.push([parseFloat(p[1]), parseFloat(p[0])]);
+/* ---------- LEITURA KML (bloco igual em glebas.html e coordenadas.html; testes/leitura-kml.mjs confere) ----------
+   Lê os polígonos, não o primeiro <coordinates> do arquivo: o KML do Matrículas traz um
+   ponto por vértice antes do polígono, o Consolidado traz várias glebas, e há KML com
+   prefixo kml:, MultiGeometry, Folder, linha em vez de polígono ou só pontos.            */
+async function textoDoKML(file){
+  const buf = await file.arrayBuffer();
+  const cab = new TextDecoder("latin1").decode(buf.slice(0,300));
+  const enc = (cab.match(/encoding\s*=\s*["']([\w.:-]+)["']/i)||[])[1] || "utf-8";
+  try{ return new TextDecoder(enc).decode(buf); }catch(e){ return new TextDecoder("utf-8").decode(buf); }
+}
+function xmlDoKML(txt){
+  const P = new DOMParser();
+  let doc = P.parseFromString(txt,"text/xml");
+  if(doc.getElementsByTagName("parsererror").length){        // "&" solto num nome é o erro mais comum
+    doc = P.parseFromString(txt.replace(/&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[0-9a-f]+);)/gi,"&amp;"),"text/xml");
+    if(doc.getElementsByTagName("parsererror").length) throw new Error("o arquivo não é um KML válido (XML quebrado).");
+  }
+  return doc;
+}
+function coordsDoTexto(t){                 // "lon,lat[,alt] lon,lat ..." -> [[lat,lon],...], sem repetidos nem o ponto que fecha o anel
+  const out=[];
+  for(const tok of t.replace(/\s*,\s*/g,",").trim().split(/\s+/)){
+    const p=tok.split(","); if(p.length<2) continue;
+    const lo=parseFloat(p[0]), la=parseFloat(p[1]);
+    if(!isFinite(la)||!isFinite(lo)) continue;
+    const u=out[out.length-1];
+    if(!u || u[0]!==la || u[1]!==lo) out.push([la,lo]);
+  }
+  if(out.length>1 && out[0][0]===out[out.length-1][0] && out[0][1]===out[out.length-1][1]) out.pop();
+  return out;
+}
+function pecasDoKML(txt){
+  const doc = xmlDoKML(txt);
+  const todos=(el,n)=>[...el.getElementsByTagNameNS("*",n)];
+  const filho=(el,n)=>el && [...el.children].find(c=>c.localName===n);
+  const coordsDe=el=>{ const c=todos(el,"coordinates")[0]; return c ? coordsDoTexto(c.textContent) : []; };
+  const placemark=el=>{ for(let p=el;p && p.nodeType===1;p=p.parentNode) if(p.localName==="Placemark") return p; return null; };
+  const peca=(coords,el,avisos)=>{ const pm=placemark(el);
+    return {coords, nome:(filho(pm,"name")||{}).textContent?.trim()||"", descricao:(filho(pm,"description")||{}).textContent?.trim()||"", avisos}; };
+  const avisos=[]; let pecas=[];
+  for(const pg of todos(doc,"Polygon")){
+    const ob=todos(pg,"outerBoundaryIs")[0]; if(!ob) continue;
+    const furos=todos(pg,"innerBoundaryIs").length;
+    pecas.push(peca(coordsDe(ob), pg, furos?[`o polígono tem ${furos} buraco(s): usei só o contorno de fora.`]:[]));
+  }
+  if(!pecas.length) for(const l of todos(doc,"LinearRing")) pecas.push(peca(coordsDe(l), l, []));
+  if(!pecas.length) for(const l of todos(doc,"LineString"))
+    pecas.push(peca(coordsDe(l), l, ["o KML traz uma linha, não um polígono: fechei o contorno ligando o último ponto ao primeiro."]));
+  if(!pecas.length){
+    const pts=todos(doc,"Point").map(p=>coordsDe(p)[0]).filter(Boolean);
+    const cs=coordsDoTexto(pts.map(([la,lo])=>lo+","+la).join(" "));
+    if(cs.length>=3) pecas.push({coords:cs, nome:"", descricao:"", avisos:[`o KML só tem pontos (${cs.length}): usei-os como vértices, na ordem do arquivo. Confira o desenho.`]});
+  }
+  const curtas=pecas.filter(p=>p.coords.length<3).length;
+  pecas=pecas.filter(p=>p.coords.length>=3);
+  if(curtas && pecas.length) avisos.push(`${curtas} desenho(s) com menos de 3 pontos ficaram de fora.`);
+  for(const p of pecas){
+    const noBrasil=(la,lo)=>la>=-34.5 && la<=6 && lo>=-75 && lo<=-28;
+    if(p.coords.some(([la,lo])=>Math.abs(la)>90 || Math.abs(lo)>180)){ p.coords=[]; p.avisos.push("coordenadas fora do globo: o arquivo está corrompido."); continue; }
+    if(!p.coords.every(([la,lo])=>noBrasil(la,lo))){
+      if(p.coords.every(([la,lo])=>noBrasil(lo,la))){ p.coords=p.coords.map(([la,lo])=>[lo,la]); p.avisos.push("latitude e longitude vinham trocadas no arquivo: desinverti."); }
+      else p.avisos.push("há pontos fora do Brasil: confira o arquivo.");
     }
   }
+  return {pecas:pecas.filter(p=>p.coords.length>=3), avisos};
+}
+/* uma gleba por polígono; com um polígono só, nome e área vêm do nome do arquivo (como antes) */
+async function glebasDoKML(file){
+  const txt = await textoDoKML(file);
+  const {pecas, avisos} = pecasDoKML(txt);
   const base = file.name.replace(/\.[^.]+$/,"");
-  const ma = base.match(/(\d+[.,]\d+)\s*ha/i);
-  const area = ma ? ma[1].replace(".",",") : "";
-  const desc = base.replace(/[_\s]*\d+[.,]\d+\s*ha.*$/i,"").replace(/_/g," ").trim();
-  // tenta achar o identificador dentro do KML
-  let ident=null;
-  const mi = txt.match(/(\d{6,}-\d{6,})/);
-  if(mi) ident=mi[1];
-  return {desc, area, coords, ident};
+  if(pecas.length<=1){
+    const p = pecas[0] || {coords:[], avisos:[]};
+    const ma = base.match(/(\d+[.,]\d+)\s*ha/i), mi = txt.match(/(\d{6,}-\d{6,})/);
+    return [{desc: base.replace(/[_\s]*\d+[.,]\d+\s*ha.*$/i,""), area: ma ? ma[1].replace(".",",") : "",
+             coords: p.coords, ident: mi ? mi[1] : null, avisos: avisos.concat(p.avisos)}];
+  }
+  // vários polígonos (ex.: o Consolidado do Glebas → KML): nome, área e identificador de cada placemark
+  const rs = pecas.map((p,i)=>{
+    const nome = p.nome || `${base} - parte ${i+1}`;
+    const ma = nome.match(/(\d+(?:[.,]\d+)?)\s*ha\b/i) || p.descricao.match(/(\d+(?:[.,]\d+)?)\s*ha\b/i);
+    const mi = (p.descricao+" "+nome).match(/(\d{6,}-\d{6,})/);
+    return {desc: nome.replace(/[_\s-]*\d+(?:[.,]\d+)?\s*ha\b.*$/i,"").trim() || nome,
+            area: ma ? ma[1].replace(".",",") : "", coords: p.coords, ident: mi ? mi[1] : null,
+            parte: true, avisos: (i ? [] : avisos).concat(p.avisos)};
+  });
+  const conta={}, vez={};
+  rs.forEach(r=>conta[r.desc]=(conta[r.desc]||0)+1);
+  rs.forEach(r=>{ if(conta[r.desc]>1){ vez[r.desc]=(vez[r.desc]||0)+1; r.desc+=` (parte ${vez[r.desc]})`; } });
+  return rs;
+}
+/* área em ha (projeção local; erro < 0,1% em imóvel rural) */
+function areaHa(coords){
+  const n=coords.length; if(n<3) return 0;
+  const la0=coords.reduce((s,p)=>s+p[0],0)/n*Math.PI/180;
+  const mLa=111132.92-559.82*Math.cos(2*la0)+1.175*Math.cos(4*la0), mLo=111412.84*Math.cos(la0)-93.5*Math.cos(3*la0);
+  let s=0;
+  for(let i=0;i<n;i++){ const [a1,o1]=coords[i], [a2,o2]=coords[(i+1)%n]; s+=o1*mLo*a2*mLa-o2*mLo*a1*mLa; }
+  return Math.abs(s)/2/10000;
+}
+/* confere o desenho contra a área declarada (PDF ou nome do arquivo) e contra cruzamentos */
+function conferirContorno(coords, areaTexto){
+  const av=[], n=coords.length;
+  if(n<3) return av;
+  const calc=areaHa(coords), fmt=v=>v.toFixed(2).replace(".",",");
+  if(areaTexto){
+    const t=String(areaTexto).trim(), sep=t.includes(",")?",":".";
+    const dec=parseFloat(sep===","?t.replace(/\./g,"").replace(",","."):t);
+    const casas=(t.split(sep)[1]||"").length;
+    if(dec>0 && Math.abs(calc-dec) > Math.max(0.02*dec, 0.5*Math.pow(10,-casas)))
+      av.push(`o desenho tem ${fmt(calc)} ha, mas a área informada é ${areaTexto} ha (${calc>dec?"+":""}${((calc/dec-1)*100).toFixed(1).replace(".",",")}%). Confira se o arquivo é dessa gleba e se faltam pontos.`);
+  }
+  const P=coords.map(([la,lo])=>[lo*Math.cos(coords[0][0]*Math.PI/180),la]);
+  const cruza=(a,b,c,d)=>{ const o=(p,q,r)=>Math.sign((q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]));
+    return o(a,b,c)*o(a,b,d)<0 && o(c,d,a)*o(c,d,b)<0; };
+  fora: for(let i=0;i<n;i++) for(let j=i+2;j<n;j++){
+    if(i===0 && j===n-1) continue;
+    if(cruza(P[i],P[(i+1)%n],P[j],P[(j+1)%n])){ av.push(`o contorno se cruza (lado ${i+1}–${i+2} com lado ${j+1}–${(j+1)%n+1}): a ordem dos pontos pode estar errada.`); break fora; }
+  }
+  return av;
+}
+/* ---------- fim da LEITURA KML ---------- */
+async function lerKML(file){
+  return (await glebasDoKML(file)).map(r=>({...r, desc: r.desc.replace(/_/g," ").trim()}));
 }
 
 /* ---------- MONTAGEM DA GLEBA ---------- */
@@ -145,7 +248,7 @@ function nomeGleba(desc, area){
 function montaGleba(r, origem, arquivo){
   if(!r.coords || r.coords.length<3) return null;
   const baseDesc = (r.desc || arquivo.replace(/\.[^.]+$/,"")).trim();
-  const area = r.area || areaDoArquivo(arquivo);
+  const area = r.area || (r.parte ? "" : areaDoArquivo(arquivo));
   const areaNum = area ? parseFloat(area.replace(",",".")) : 0;
   return {
     nome: nomeGleba(baseDesc, area),
@@ -275,13 +378,18 @@ async function addFiles(fileList){
   for(const file of fileList){
     try{
       const ext=file.name.toLowerCase().split(".").pop();
-      let r, origem;
-      if(ext==="pdf"){ r=await lerPDF(file); origem="PDF"; }
-      else if(ext==="kml"){ r=await lerKML(file); origem="KML"; }
+      let rs, origem;
+      if(ext==="pdf"){ rs=[await lerPDF(file)]; origem="PDF"; }
+      else if(ext==="kml"){ rs=await lerKML(file); origem="KML"; }
       else { continue; }
-      const g=montaGleba(r,origem,file.name);
-      if(!g){ log.textContent+=`⚠ ${file.name}: não encontrei coordenadas.\n`; continue; }
-      glebas.push(g);
+      for(const r of rs){
+        const g=montaGleba(r,origem,file.name);
+        const avisos=(r.avisos||[]).concat(g ? conferirContorno(r.coords, g.area) : []);
+        const quem=file.name+(rs.length>1 && g ? ` (${g.nome})` : "");
+        avisos.forEach(a=>log.textContent+=`⚠ ${quem}: ${a}\n`);
+        if(!g){ log.textContent+=`⚠ ${file.name}: não encontrei coordenadas.\n`; continue; }
+        glebas.push(g);
+      }
     }catch(err){ log.textContent+=`⚠ ${file.name}: ${err.message}\n`; }
   }
   render();
