@@ -21,3 +21,13 @@ O que o robô **não** julga: se a história é boa, se o português está bonit
 - `gancho.js` é encaixado só na cópia que o robô abre; a página publicada não muda.
 - `excecoes.json` lista o que é de propósito, com o motivo.
 - Mudou ou criou frase? Rode `gravar-vozes.cjs` e depois `conferir.mjs`.
+
+## Histórias da família (cifradas)
+
+O site é público; por isso textos, nomes e vozes das histórias com gente de verdade ficam cifrados em `historias/familia/` e só abrem com o código da família. **A fonte em texto aberto, os nomes e o código nunca entram no projeto** (nem em mensagens de commit).
+
+```
+node historias/robo/familia.cjs abrir   /fora/do/projeto/fonte.json "codigo"   # recupera a fonte do que está publicado
+node historias/robo/familia.cjs cifrar  /fora/do/projeto/fonte.json "codigo"   # grava as vozes novas e cifra de novo
+node historias/robo/conferir.mjs --familia "codigo" --saida /fora/do/projeto   # o robô confere também essas histórias
+```
