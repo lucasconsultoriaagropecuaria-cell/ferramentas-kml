@@ -3,7 +3,7 @@
 window.__robo = (() => {
   let LOG = null, fundo = 0; const mention0 = mention;
   mention = function(ev, T){ fundo++; let r; try{ r = mention0(ev, T); } finally { fundo--; }
-    if (LOG && !fundo) LOG.push({key:ev.key, gen:GENERIC.has(ev.key), nome:!!ENT[ev.key].named, en:!!ev.en, cor:ev.color||null, mat:ev.mat||null, num:ev.num||0, plural:!!ev.plural, outro:!!ev.other, T, ents:r.slice()}); return r; };
+    if (LOG && !fundo) LOG.push({key:ev.key, gen:GENERIC.has(ev.key), nome:!!ENT[ev.key].named, en:!!ev.en, cor:ev.color||null, mat:ev.mat||null, num:ev.num||0, plural:!!ev.plural, outro:!!ev.other, mem:!!ev.mem, T, ents:r.slice()}); return r; };
   const tela = document.createElement('canvas'), tc = tela.getContext('2d');
   // "pincel de mentira": a página calcula posições e câmera como sempre, mas não pinta (muito mais rápido); só a foto é pintada
   const medidor = document.createElement('canvas').getContext('2d'), grad0 = {addColorStop(){}}, falso = {canvas:tela};
@@ -48,7 +48,7 @@ window.__robo = (() => {
       S.ents.concat(S.ghosts).forEach(e => { marca('novo', e.born); if (e.gone) marca('saiu', e.gone); if (e.mood) marca('rosto', e.moodT); if (e.act) marca('gesto', e.actT); if (e.bub) marca('balao', e.bub.t0); marca('anda', e.x.t0); });
       if (S.set !== antes.set) marca('cenario', S.setT); if (S.time !== antes.time || S.wx !== antes.wx) marca('ceu', S.sky.t0); if (S.focus) marca('camera', S.focus.t);
       out.push({t, titulo, dur, erro, set:S.set, trocou:S.set!==antes.set ? antes.set : null, time:S.time, maxPers, mudou,
-        cit:cit.map(c => ({key:c.key, gen:c.gen, nome:c.nome, cor:c.cor, mat:c.mat, num:c.num, plural:c.plural, outro:c.outro, pedido:c.T-T, itens:c.ents.map(e => ({id:e.id, l:e.label, vivo:isLive(e.em), grande:isBig(e), corOk:c.cor && c.cor !== ARCO ? corBate(c.cor, corVista(e)) : null, vista:c.cor && c.cor !== ARCO ? corVista(e) : null, ...alvo.get(e)}))})),
+        cit:cit.map(c => ({key:c.key, gen:c.gen, nome:c.nome, cor:c.cor, mat:c.mat, num:c.num, plural:c.plural, outro:c.outro, mem:c.mem, pedido:c.T-T, itens:c.ents.map(e => ({id:e.id, l:e.label, vivo:isLive(e.em), grande:isBig(e), corOk:c.cor && c.cor !== ARCO ? corBate(c.cor, corVista(e)) : null, vista:c.cor && c.cor !== ARCO ? corVista(e) : null, ...alvo.get(e)}))})),
         tela:[...naTela.keys()].map(e => ({id:e.id, k:e.key, l:e.label, en:enName(e), corEn:e.colorEn||null, gente:isLive(e.em)||!!e.named, char:!!e.char, nome:!!e.named, nasceu:e.born})),
         rostos:S.ents.filter(e => e.mood && naTela.has(e)).map(e => ({l:e.label, m:MOODS[e.mood][1], ha:T+dur-e.moodT})),
         foto});
