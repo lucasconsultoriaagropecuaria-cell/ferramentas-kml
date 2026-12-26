@@ -745,7 +745,7 @@ function applySentence(s,T,pace){
     if (foc.length !== q || new Set(enNum.map(x=>x.n)).size >= 3){ const k = foc.length ? foc[0].key : 'estrela'; foc.forEach(x=>ghost(x,T,true));
       const novos = Array.from({length:q}, (_,j) => { const y = enNum.find(x=>x.n===j+1); return spawn(ENT[k], at(y || enNum[0])); }); novos.forEach((x,j) => { x.char = false; keep.add(x.id); enLugar(x,j,q,x.born); }); } }
   // "a Maria vestiu um vestido azul": ela aparece vestida, e fica assim até o fim da história
-  { const ns = ' '+norm(s)+' ', ve = ev.find(e=>e.type==='ent' && e.key==='vestido'), capa = / capa /.test(ns), quem = (local || S.last || []).find(x=>/^@(maria|p_fam)/.test(x.em));
+  { const ns = ' '+norm(s)+' ', ve = ev.find(e=>e.type==='ent' && e.key==='vestido'), capa = / capa /.test(ns), gente = local || S.last || [], quem = gente.find(x=>/^@maria/.test(x.em)) || gente.find(x=>/^@p_fam/.test(x.em));
     if ((ve || capa) && quem && / (coloc|escolh|vesti(u|a) )/.test(ns)){ const cor = ve ? ve.color : '#d9493a', nova = quem.key==='maria' ? (ve && mariaVestida(cor, /orelhinhas/.test(ns))) : famVestida(quem.em, cor, !ve);
       if (nova){ (S.roupa ||= {})[quem.key] = quem.em = nova; quem.bub = {em:'✨',t0:(ve ? at(ve) : T)+500,dur:2200}; }
       made.filter(x=>x.key==='vestido').forEach(x=>ghost(x, pace ? at(ve)+1600 : T, true)); } }
@@ -1105,6 +1105,8 @@ function drawPerson(o){ return g => {
   const hy = A?28:40, r = A?17:21, t0 = A?46:60, t1 = 92, cx = 50, tw = A?16:14;
   if (o.wings){ g.globalAlpha = .85; [[-1],[1]].forEach(([d])=>{ g.beginPath(); g.ellipse(cx+d*22,t0+4,14,24,d*.5,0,TAU); fs_(g,'rgba(200,240,255,.9)',1.2); }); g.globalAlpha = 1; }
   if (o.cape){ g.beginPath(); g.moveTo(cx-tw-2,t0+2); g.lineTo(cx+tw+2,t0+2); g.lineTo(cx+tw+10,124); g.lineTo(cx-tw-10,124); g.closePath(); fs_(g,o.cape); }
+  if (o.ondas) blobs(g,[-1,1].flatMap(d => [[cx+d*r*.98,hy,r*.42],[cx+d*r*1.12,hy+r*.62,r*.42],[cx+d*r*1.0,hy+r*1.2,r*.42],[cx+d*r*1.1,hy+r*1.8,r*.4],[cx+d*r*.92,hy+r*2.35,r*.34]]),hc);   // cabelo comprido e ondulado
+  if (o.rabo){ g.beginPath(); g.moveTo(cx-r*.7,hy-r*.2); g.quadraticCurveTo(cx-r*1.7,hy+r*.3,cx-r*1.15,hy+r*1.75); g.quadraticCurveTo(cx-r*.75,hy+r*1.1,cx-r*.5,hy+r*.7); g.closePath(); fs_(g,hc,1.4); }   // cabelo preso caindo de um lado
   if (o.hair==='long'){ g.beginPath(); g.roundRect(cx-r-5,hy-r+2,2*r+10,r*2.2+(A?14:8),r*.9); fs_(g,hc); }
   if (o.hair==='curly' && o.curto) blobs(g,[[cx-r*.95,hy-r*.1,r*.3],[cx+r*.95,hy-r*.1,r*.3],[cx-r*.8,hy-r*.5,r*.36],[cx+r*.8,hy-r*.5,r*.36]],hc);   // cachinhos curtos
   else if (o.hair==='curly'){ blobs(g,[[cx-r,hy+4,r*.42],[cx-r,hy+r*.7,r*.38],[cx+r,hy+4,r*.42],[cx+r,hy+r*.7,r*.38]],hc); }
@@ -1129,6 +1131,8 @@ function drawPerson(o){ return g => {
   if (o.bottom==='skirt'||o.bottom==='dress'){ const long = o.long ? 30 : 16; g.beginPath(); g.moveTo(cx-tw,t1-8); g.lineTo(cx+tw,t1-8); g.lineTo(cx+tw+8,t1+long); g.quadraticCurveTo(cx,t1+long+5,cx-tw-8,t1+long); g.closePath(); fs_(g,o.bottom==='dress'?o.shirt:o.bottomColor);
     if (o.barra){ g.beginPath(); g.moveTo(cx-tw-4,t1+long-10); g.lineTo(cx+tw+4,t1+long-10); g.lineTo(cx+tw+8,t1+long); g.quadraticCurveTo(cx,t1+long+5,cx-tw-8,t1+long); g.closePath(); fs_(g,o.barra,1.3); } }   // barrado de outra cor
   if (o.coracoes) [[-7,8],[6,12],[-2,20],[-11,30],[3,33],[12,29]].forEach(([x,y],i)=>{ const X=cx+x, Y=t0+y; g.fillStyle = o.coracoes[i%o.coracoes.length]; g.beginPath(); g.moveTo(X,Y+3); g.bezierCurveTo(X-5,Y-1,X-2.5,Y-4,X,Y-1.4); g.bezierCurveTo(X+2.5,Y-4,X+5,Y-1,X,Y+3); g.fill(); });   // vestido de corações
+  if (o.flores) [[-9,10],[5,7],[-2,18],[9,20],[-10,29],[2,33],[8,38],[-14,46],[-4,50],[7,47],[14,54],[-17,61],[-7,65],[5,62],[15,67]].filter(([x,y]) => t0+y < t1+(o.long?28:13)).forEach(([x,y],i)=>{ const X=cx+x, Y=t0+y; g.fillStyle = o.flores[i%o.flores.length]; for (let k=0;k<5;k++){ g.beginPath(); g.arc(X+Math.cos(k*TAU/5)*1.9,Y+Math.sin(k*TAU/5)*1.9,1.45,0,TAU); g.fill(); } g.fillStyle = '#ffe08a'; g.beginPath(); g.arc(X,Y,1,0,TAU); g.fill(); });   // vestido florido
+  if (o.polo){ [-1,1].forEach(d => { g.beginPath(); g.moveTo(cx,t0+7); g.lineTo(cx+d*3,t0-2); g.lineTo(cx+d*10,t0+1); g.lineTo(cx+d*7,t0+9); g.closePath(); fs_(g,o.polo,1.3); }); dots(g,[[cx,t0+12,1.3],[cx,t0+18,1.3]],'#ffffff'); }   // gola polo
   if (o.buttons){ dots(g,[[cx,t0+10,1.4],[cx,t0+20,1.4],[cx,t0+30,1.4]],OL); g.beginPath(); g.moveTo(cx-6,t0); g.lineTo(cx,t0+7); g.lineTo(cx+6,t0); g.lineWidth = 1.4; g.strokeStyle = OL; g.stroke(); }
   if (o.straps){ g.strokeStyle = o.straps; g.lineWidth = 3; [[-7],[7]].forEach(([d])=>{ g.beginPath(); g.moveTo(cx+d,t0+1); g.lineTo(cx+d,t1-4); g.stroke(); }); }
   if (o.belt){ g.beginPath(); g.rect(cx-tw,t1-12,tw*2,5); fs_(g,o.belt,1.2); }
@@ -1157,7 +1161,10 @@ function drawPerson(o){ return g => {
   g.fillStyle = 'rgba(255,110,110,.3)'; [[-1],[1]].forEach(([d])=>{ g.beginPath(); g.ellipse(cx+d*r*.6,hy+r*.42,r*.18,r*.11,0,0,TAU); g.fill(); });
   if (o.mustache){ g.beginPath(); g.ellipse(cx-r*.16,hy+r*.5,r*.2,r*.09,.2,0,TAU); g.ellipse(cx+r*.16,hy+r*.5,r*.2,r*.09,-.2,0,TAU); fs_(g,o.mustache,1); }
   if (!mouthSpecial(g, cx, hy+r*.56, r*.5)){ g.beginPath(); g.moveTo(cx-r*.24,hy+r*.56); g.quadraticCurveTo(cx,hy+r*.84,cx+r*.24,hy+r*.56); g.closePath(); fs_(g,'#c63d52',1.2); }
-  if (o.glasses){ g.lineWidth = 1.5; g.strokeStyle = '#4a3a2a'; [[-1],[1]].forEach(([d])=>{ g.beginPath(); g.arc(cx+d*ex,ey,r*.26,0,TAU); g.stroke(); }); g.beginPath(); g.moveTo(cx-ex+r*.26,ey); g.lineTo(cx+ex-r*.26,ey); g.stroke(); }
+  if (o.tiara){ g.beginPath(); g.arc(cx,hy-r*.05,r*.98,Math.PI*1.13,Math.PI*1.87); g.lineWidth = 4.4; g.strokeStyle = OL; g.stroke(); g.lineWidth = 2.6; g.strokeStyle = o.tiara; g.stroke(); }
+  if (o.barbaCurta){ g.beginPath(); g.arc(cx,hy,r*.85,Math.PI*.06,Math.PI*.94); g.lineWidth = r*.26; g.strokeStyle = o.barbaCurta; g.lineCap = 'butt'; g.stroke(); g.lineCap = 'round'; }
+  if (o.cavanhaque){ g.beginPath(); g.moveTo(cx-r*.34,hy+r*.36); g.quadraticCurveTo(cx,hy+r*.2,cx+r*.34,hy+r*.36); g.lineWidth = 2.2; g.strokeStyle = o.cavanhaque; g.stroke(); g.beginPath(); g.ellipse(cx,hy+r*.86,r*.3,r*.16,0,0,TAU); g.fillStyle = o.cavanhaque; g.fill(); }   // barbinha
+  if (o.glasses){ g.lineWidth = 1.5; g.strokeStyle = o.glasses===1 ? '#4a3a2a' : o.glasses; [[-1],[1]].forEach(([d])=>{ g.beginPath(); g.arc(cx+d*ex,ey,r*.26,0,TAU); g.stroke(); }); g.beginPath(); g.moveTo(cx-ex+r*.26,ey); g.lineTo(cx+ex-r*.26,ey); g.stroke(); }
   // chapéus
   if (o.hat==='cacador'){ g.beginPath(); g.ellipse(cx,hy-r*.62,r*1.4,r*.3,0,0,TAU); fs_(g,'#5f7f3a'); g.beginPath(); g.roundRect(cx-r*.8,hy-r*1.5,r*1.6,r*.95,r*.35); fs_(g,'#6f9244'); g.beginPath(); g.rect(cx-r*.8,hy-r*.85,r*1.6,r*.2); fs_(g,'#3a4a24',1);
     g.save(); g.translate(cx+r*.75,hy-r*1.05); g.rotate(-.6); g.beginPath(); g.ellipse(0,-r*.35,r*.14,r*.45,0,0,TAU); fs_(g,'#e8392c',1); g.restore(); }
@@ -2145,6 +2152,8 @@ async function famAbre(codigo, guardada){
 function famMonta(d){
   d.personagens.forEach((c,i) => { const pal = c.palavras.split(' '), key = pal[0], foto = WORD[key] && /^@p(?!_)/.test(ENT[WORD[key].key].em[0]) ? ENT[WORD[key].key].em : null;   // foto da pessoa vale mais que o desenho
     FAM.artes[i] = c.arte; if (c.arte) ART['p_fam'+i] = {w:100,h:140,draw:drawPerson(c.arte)};
+    if (c.base){   // mamãe e papai já existem na página: só ganham o rosto da família
+      const b = ENT[c.base]; if (!/^@p(?!_)/.test(b.em[0])) b.em = ['@p_fam'+i]; b.sou = c; pal.forEach(w => WORD[w] = {key:c.base, plural:false}); return; }
     ENT[key] = {key, label:c.nome, em:foto || [c.arte ? '@p_fam'+i : c.emoji], char:true, fly:false, swim:false, sz:c.tam, named:true, fam:c};
     pal.forEach(w => WORD[w] = {key, plural:false}); (c.frases||[]).forEach(f => PHRASES.unshift(f)); (c.alias||[]).forEach(a => (ALIAS[key] ||= {})[a] = key); if (c.fem) NAMED_FEM.add(c.nome); });
   const n = STARTERS.length; d.historias.forEach(h => STARTERS.push([h.emoji, h.titulo, h.linhas, 'familia', h.arquivo]));
@@ -2216,7 +2225,7 @@ const SOUNDS = {vaca:'Muuu!',cachorro:'Au au!',gato:'Miau!',pato:'Quá quá!',pa
   tubarao:'Nhac!',peixe:'Blub blub!',polvo:'Blub!',tartaruga:'Devagarinho…',joaninha:'Oi!',borboleta:'Voa, voa!',caracol:'Devagar…',formiga:'Oi, oi!',esquilo:'Nhac nhac!'};
 const FEM = new Set(['Naiá','Caipora','mãe','mulher','festa','amiga','vovó','Cachinhos','Chapeuzinho','Maria','Iara','foca','onça','pomba','garça','preguiça','arara']);
 const art = e => { const l = e.label; if (FEM.has(l)) return 'a'; if (/^(panda|Boitatá|Saci|Curupira|Pedro|João|pai|vovô|dia)$/.test(l)) return 'o'; return /a$/.test(norm(l).trim()) ? 'a' : 'o'; };
-function sayOf(e){ const fa = ENT[e.key] && ENT[e.key].fam; if (fa && !EN_MODE) return `Oi! ${famSou(fa)}`; if (EN_MODE && enName(e)){ const w = enName(e); return w.charAt(0).toUpperCase()+w.slice(1)+'!'; } const k = norm(e.key).trim(); if (SOUNDS[k] || SOUNDS[e.key]) return SOUNDS[k] || SOUNDS[e.key];
+function sayOf(e){ const fa = ENT[e.key] && (ENT[e.key].fam || ENT[e.key].sou); if (fa && !EN_MODE) return `Oi! ${famSou(fa)}`; if (EN_MODE && enName(e)){ const w = enName(e); return w.charAt(0).toUpperCase()+w.slice(1)+'!'; } const k = norm(e.key).trim(); if (SOUNDS[k] || SOUNDS[e.key]) return SOUNDS[k] || SOUNDS[e.key];
   if (e.char) return `Oi! Eu sou ${art(e)} ${e.label}!`; return e.label.charAt(0).toUpperCase()+e.label.slice(1)+'!'; }
 /* falas curtas (jogo, toques): voz de estúdio já gravada, tocada pelo WebAudio para não atrapalhar a narração */
 const SBUF = new Map(); let shortSrcs = [], shortTok = 0;
