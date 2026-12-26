@@ -15,7 +15,7 @@ if (fs.existsSync(IND)) try{ abre(fs.readFileSync(IND).subarray(16)); }catch(e){
 const F = JSON.parse(fs.readFileSync(arquivo, 'utf8')), CACHE = path.join(path.dirname(path.resolve(arquivo)), 'vozes'); fs.mkdirSync(CACHE, {recursive:true}); fs.mkdirSync(DIR, {recursive:true});
 const fnv = s => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(36); };
 const fala = t => t.replace(/[—–]/g, ', ').replace(/:\s*,\s*/g, ': ').replace(/\s*,\s*,\s*/g, ', ').replace(/^\s*,\s*/, '').replace(/\s+/g, ' ').trim();
-const sou = c => `Eu sou ${c.fem ? 'a ' : /^vovô/.test(c.nome) ? 'o ' : ''}${c.nome}!`;
+const sou = c => `Eu sou ${c.fem ? 'a' : 'o'} ${c.nome}!`;
 const hist = F.historias.map(h => Array.isArray(h) ? {emoji:h[0], titulo:h[1], linhas:h[2]} : h);
 const grupos = hist.map((h, i) => [...new Set(h.linhas.map(l => l.replace(/^§/, '')).concat(i ? [] : F.personagens.map(sou)))]);
 const grava = (t, f) => new Promise(ok => { const p = spawn('edge-tts', [...(process.env.HTTPS_PROXY ? ['--proxy', process.env.HTTPS_PROXY] : []), '--voice', 'pt-BR-FranciscaNeural', '--rate=-6%', '--text', fala(t), '--write-media', f], {stdio:'ignore'}); p.on('close', c => ok(c === 0 && fs.existsSync(f) && fs.statSync(f).size > 0)); });
