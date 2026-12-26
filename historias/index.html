@@ -1106,7 +1106,8 @@ function drawPerson(o){ return g => {
   if (o.wings){ g.globalAlpha = .85; [[-1],[1]].forEach(([d])=>{ g.beginPath(); g.ellipse(cx+d*22,t0+4,14,24,d*.5,0,TAU); fs_(g,'rgba(200,240,255,.9)',1.2); }); g.globalAlpha = 1; }
   if (o.cape){ g.beginPath(); g.moveTo(cx-tw-2,t0+2); g.lineTo(cx+tw+2,t0+2); g.lineTo(cx+tw+10,124); g.lineTo(cx-tw-10,124); g.closePath(); fs_(g,o.cape); }
   if (o.hair==='long'){ g.beginPath(); g.roundRect(cx-r-5,hy-r+2,2*r+10,r*2.2+(A?14:8),r*.9); fs_(g,hc); }
-  if (o.hair==='curly'){ blobs(g,[[cx-r,hy+4,r*.42],[cx-r,hy+r*.7,r*.38],[cx+r,hy+4,r*.42],[cx+r,hy+r*.7,r*.38]],hc); }
+  if (o.hair==='curly' && o.curto) blobs(g,[[cx-r*.95,hy-r*.1,r*.3],[cx+r*.95,hy-r*.1,r*.3],[cx-r*.8,hy-r*.5,r*.36],[cx+r*.8,hy-r*.5,r*.36]],hc);   // cachinhos curtos
+  else if (o.hair==='curly'){ blobs(g,[[cx-r,hy+4,r*.42],[cx-r,hy+r*.7,r*.38],[cx+r,hy+4,r*.42],[cx+r,hy+r*.7,r*.38]],hc); }
   // pernas e sapatos
   const legC = (o.bottom==='pants') ? o.bottomColor : sk;
   if (o.tail){   // cauda de peixe (Iara)
