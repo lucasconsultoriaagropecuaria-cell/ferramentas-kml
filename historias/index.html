@@ -533,6 +533,7 @@ function moveTo(o,to,T,dur){ o.from = twv(o,T); o.to = to; o.t0 = T; o.dur = dur
 function spawn(def,T){
   const e = {id:++S.uid,key:def.key,label:def.label,em:pick(def.em),sz:def.char ? def.sz : Math.max(def.sz, 8.5),cit:S.sent,fly:def.fly,swim:def.swim,char:def.char,born:T,named:!!def.named,seen:S.sent,
              mood:null,moodT:0,act:null,actT:0,bub:null,fx:R()<.5?-1:1};
+  if (def.key==='maria' && S.roupaMaria && /^@maria/.test(e.em)) e.em = S.roupaMaria;
   if (def.fam){ e.fam = true; e.named = false; }   // gente da família pode sair de cena como os outros
   const [a,b] = groundRange(def); let x = pickX(def,e,'front'), y = isBig(def) ? b - R()*2 : rnd(a, Math.min(b, a+5)); e.row = 'front';
   // fileira da frente cheia: vai para a fileira de trás, um pouco mais alto
@@ -743,6 +744,10 @@ function applySentence(s,T,pace){
   if (EN_MODE && enNum.length && !made.length){ const foc = S.ents.filter(x=>x.focusObj), q = Math.max(...enNum.map(x=>x.n));
     if (foc.length !== q || new Set(enNum.map(x=>x.n)).size >= 3){ const k = foc.length ? foc[0].key : 'estrela'; foc.forEach(x=>ghost(x,T,true));
       const novos = Array.from({length:q}, (_,j) => { const y = enNum.find(x=>x.n===j+1); return spawn(ENT[k], at(y || enNum[0])); }); novos.forEach((x,j) => { x.char = false; keep.add(x.id); enLugar(x,j,q,x.born); }); } }
+  // "a Maria vestiu um vestido azul": ela aparece vestida, e fica assim até o fim da história
+  { const ve = ev.find(e=>e.type==='ent' && e.key==='vestido'), ma = (local || S.last || []).find(x=>x.key==='maria');
+    if (ve && ma && /^@maria/.test(ma.em) && / (coloc|escolh|vesti(u|a) )/.test(' '+norm(s)+' ')){ S.roupaMaria = ma.em = mariaVestida(ve.color, /orelhinhas/.test(norm(s))); ma.bub = {em:'✨',t0:at(ve)+500,dur:2200};
+      made.filter(x=>x.key==='vestido').forEach(x=>ghost(x, pace ? at(ve)+1600 : T, true)); } }
   if (goers){ const dest = made.find(x=>!x.char && S.ents.includes(x)) || made.find(x=>x.char && !goers.includes(x) && S.ents.includes(x));
     goers.filter(x=>S.ents.includes(x) && x!==dest).forEach(x=>{
       if (!dest){ act(x,'andar',T); return; }
@@ -794,7 +799,7 @@ function emojiImg(em,size){
 }
 /* Maria: personagem própria, desenhada no estilo dos livrinhos de colorir.
    Para mudar as cores, edite MARIA. */
-const MARIA = {pele:'#f6cfae', cabelo:'#9a5f2c', cabeloEsc:'#6b3d17', elastico:'#ff8fb8', blusa:'#ffcf96', flor:'#ffffff',
+const MARIA = {pele:'#f6cfae', cabelo:'#b27d42', cabeloEsc:'#7d5228', elastico:'#ff8fb8', blusa:'#ffcf96', flor:'#ffffff',
                short:'#e8452c', sandalia:'#e8392c', olho:'#7a4a24', linha:'#3a2416'};
 /* ---------- bonecos articulados: pose (braços, pernas, cabeça) e rosto (olhos, boca, sobrancelhas) ---------- */
 let POSE = null;   // preenchido só quando o personagem é desenhado ao vivo
@@ -820,19 +825,22 @@ function drawMaria(g, M=MARIA, hood=false){   // caixa 100 x 140, pés em y=140
   const circ = (x,y,r,fill,w=1.3)=>{ g.beginPath(); g.arc(x,y,r,0,TAU); g.fillStyle = fill; g.fill(); L(w); g.stroke(); };
   const shape = (pts,fill,w)=>{ g.beginPath(); pts(); g.fillStyle = fill; g.fill(); L(w); g.stroke(); };
   // cachos soltos atrás, até os ombros
+  if (!hood) [[25,72,7],[75,72,7],[29,80,5.5],[71,80,5.5]].forEach(([x,y,r])=>circ(x,y,r,M.cabelo));
   [[26,40,9],[24,52,8.5],[27,63,7.5],[33,70,6],[74,40,9],[76,52,8.5],[73,63,7.5],[67,70,6],[30,27,10],[70,27,10]].forEach(([x,y,r])=>circ(x,y,r,M.cabelo));
   // pernas e sandálias vermelhas
   [[40.5,'lL'],[59.5,'lR']].forEach(([hx,k]) => limb(g, hx, 98, PZ(k), () => {
     shape(()=>{ g.roundRect(-5.5,0,11,32,5); }, M.pele); shape(()=>{ g.roundRect(-9.5,30,17,10,4); }, M.sandalia);
     g.fillStyle = '#fff'; g.beginPath(); g.arc(-1,33,2,0,TAU); g.fill(); }));
-  // short vermelho
-  shape(()=>{ g.moveTo(34,84); g.lineTo(66,84); g.lineTo(68,104); g.lineTo(51.5,104); g.lineTo(50,96); g.lineTo(48.5,104); g.lineTo(32,104); g.closePath(); }, M.short);
+  // short vermelho (com vestido de princesa, a saia cobre)
+  if (!M.vestido) shape(()=>{ g.moveTo(34,84); g.lineTo(66,84); g.lineTo(68,104); g.lineTo(51.5,104); g.lineTo(50,96); g.lineTo(48.5,104); g.lineTo(32,104); g.closePath(); }, M.short);
   // braços
-  limb(g, 31, 68, PZ('aL'), () => shape(()=>{ g.ellipse(-3,11,5.5,13,.4,0,TAU); }, M.pele));
-  limb(g, 69, 68, -PZ('aR'), () => shape(()=>{ g.ellipse(3,11,5.5,13,-.4,0,TAU); }, M.pele));
-  // camiseta pêssego com florzinhas e mangas
+  const luva = d => { if (M.vestido) shape(()=>{ g.ellipse(d*4.8,16,5.8,8.5,-d*.4,0,TAU); }, clareia(M.vestido,.25), 1.3); };   // luvinhas do vestido
+  limb(g, 31, 68, PZ('aL'), () => { shape(()=>{ g.ellipse(-3,11,5.5,13,.4,0,TAU); }, M.pele); luva(-1); });
+  limb(g, 69, 68, -PZ('aR'), () => { shape(()=>{ g.ellipse(3,11,5.5,13,-.4,0,TAU); }, M.pele); luva(1); });
+  if (M.vestido) vestidoPrincesa(g, M, shape, L);
+  else {   // camiseta pêssego com florzinhas e mangas
   shape(()=>{ g.moveTo(36,62); g.lineTo(64,62); g.lineTo(76,70); g.lineTo(71,78); g.lineTo(66,75); g.lineTo(66,88); g.lineTo(34,88); g.lineTo(34,75); g.lineTo(29,78); g.lineTo(24,70); g.closePath(); }, M.blusa);
-  [[44,78],[56,74],[52,82]].forEach(([x,y])=>{ g.fillStyle = M.flor; for (let i=0;i<5;i++){ g.beginPath(); g.arc(x+Math.cos(i*TAU/5)*1.8,y+Math.sin(i*TAU/5)*1.8,1.3,0,TAU); g.fill(); } g.fillStyle = '#ffb000'; g.beginPath(); g.arc(x,y,1,0,TAU); g.fill(); });
+  [[44,78],[56,74],[52,82]].forEach(([x,y])=>{ g.fillStyle = M.flor; for (let i=0;i<5;i++){ g.beginPath(); g.arc(x+Math.cos(i*TAU/5)*1.8,y+Math.sin(i*TAU/5)*1.8,1.3,0,TAU); g.fill(); } g.fillStyle = '#ffb000'; g.beginPath(); g.arc(x,y,1,0,TAU); g.fill(); }); }
   // colar de miçangas coloridas
   ['#ff5d8f','#ffd23f','#5ec8f2','#8fd65a','#b48cf2','#ff9f43','#ff5d8f','#5ec8f2','#ffd23f'].forEach((col,i)=>{ const a = Math.PI*(.15+.7*i/8); g.fillStyle = col; g.beginPath(); g.arc(50+Math.cos(a)*11,60+Math.sin(a)*8,1.6,0,TAU); g.fill(); });
   // cabeça e orelhas (a cabeça inclina junto com o cabelo e o rosto)
@@ -842,6 +850,9 @@ function drawMaria(g, M=MARIA, hood=false){   // caixa 100 x 140, pés em y=140
   // cachinhos do topo com elástico rosa
   if (!hood) [[50,13,8],[43,15,6],[57,15,6]].forEach(([x,y,r])=>circ(x,y,r,M.cabelo));
   if (!hood){ g.fillStyle = M.elastico; g.beginPath(); g.ellipse(50,19,6,2.2,0,0,TAU); g.fill(); L(1); g.stroke(); }
+  if (M.orelhinhas){   // arquinho cor-de-rosa com orelhinhas de gato
+    g.beginPath(); g.arc(50,36,25,Math.PI*1.14,Math.PI*1.86); g.lineWidth = 5; g.strokeStyle = M.linha; g.stroke(); g.lineWidth = 3; g.strokeStyle = '#ff5fa2'; g.stroke();
+    [[-1],[1]].forEach(([d]) => { shape(()=>{ g.moveTo(50+d*9,13); g.lineTo(50+d*21,-1); g.lineTo(50+d*24,19); g.closePath(); }, '#fff6ec'); shape(()=>{ g.moveTo(50+d*13,12); g.lineTo(50+d*20,4); g.lineTo(50+d*21.5,16); g.closePath(); }, '#ff7fae', .8); }); }
   // franja cacheada
   [[32,29,7],[39,22,7.5],[47,20,7.5],[55,20,7.5],[62,23,7],[68,30,6.5]].forEach(([x,y,r])=>circ(x,y,r,M.cabelo));
   g.strokeStyle = M.cabeloEsc; g.lineWidth = 1; [[39,22],[55,20],[26,52],[74,52],[30,27],[70,27]].forEach(([x,y])=>{ g.beginPath(); g.arc(x,y,3,.5,4); g.stroke(); });
@@ -849,7 +860,7 @@ function drawMaria(g, M=MARIA, hood=false){   // caixa 100 x 140, pés em y=140
   if (!eyesSpecial(g, [[42,42],[58,42]], 4.8, 5.8)) [[42,42],[58,42]].forEach(([x,y])=>{ g.beginPath(); g.ellipse(x,y,4.8,5.8,0,0,TAU); g.fillStyle = M.olho; g.fill();
     g.beginPath(); g.ellipse(x,y+.5,2.6,3.2,0,0,TAU); g.fillStyle = '#2b1a10'; g.fill();
     g.fillStyle = '#fff'; g.beginPath(); g.arc(x+1.6,y-2.2,1.8,0,TAU); g.fill(); g.beginPath(); g.arc(x-1.5,y+2.2,.9,0,TAU); g.fill();
-    L(1.3); g.beginPath(); g.ellipse(x,y,4.8,5.8,0,Math.PI*1.1,Math.PI*1.9); g.stroke(); g.beginPath(); g.moveTo(x-5,y-4); g.lineTo(x-7.2,y-6.3); g.moveTo(x+4.6,y-5); g.lineTo(x+6.8,y-7); g.stroke(); });
+    L(1.3); g.beginPath(); g.ellipse(x,y,4.8,5.8,0,Math.PI*1.1,Math.PI*1.9); g.stroke(); const d = x<50 ? -1 : 1; g.beginPath(); g.moveTo(x+d*4.9,y-3.4); g.lineTo(x+d*7.4,y-5.2); g.moveTo(x+d*3.6,y-5); g.lineTo(x+d*5.4,y-7.4); g.stroke(); });   // cílios só do lado de fora (por dentro pareciam sobrancelha brava)
   g.fillStyle = 'rgba(255,110,110,.32)'; [[35,50],[65,50]].forEach(([x,y])=>{ g.beginPath(); g.ellipse(x,y,4.2,2.7,0,0,TAU); g.fill(); });
   if (!mouthSpecial(g, 50, 50.5, 12)){
     shape(()=>{ g.moveTo(43,50.5); g.quadraticCurveTo(50,61,57,50.5); g.closePath(); }, '#c63d52', 1.3);
@@ -872,6 +883,21 @@ function drawChapeu(g){
   g.lineWidth = 1.4; g.strokeStyle = M.linha; g.beginPath(); g.arc(50,38,30.5,Math.PI*0.9,Math.PI*2.1); g.stroke(); g.beginPath(); g.arc(50,38,21.5,Math.PI*0.95,Math.PI*2.05); g.stroke();
   g.beginPath(); g.moveTo(50,62); g.lineTo(42,58); g.lineTo(42,66); g.closePath(); g.moveTo(50,62); g.lineTo(58,58); g.lineTo(58,66); g.closePath(); g.fillStyle = red; g.fill(); g.stroke();
 }
+const clareia = (h,k) => '#'+[1,3,5].map(i => { const v = parseInt(h.slice(i,i+2),16); return Math.round(v+(255-v)*k).toString(16).padStart(2,'0'); }).join('');
+/* vestido de princesa da Maria: corpete branco com fitas douradas, manga bufante, saia comprida de tule */
+function vestidoPrincesa(g, M, shape, L){ const v = M.vestido, cl = clareia(v,.45);
+  const saia = g.createLinearGradient(0,84,0,134); saia.addColorStop(0,v); saia.addColorStop(1,clareia(v,.72));
+  shape(()=>{ g.moveTo(37,84); g.lineTo(63,84); g.quadraticCurveTo(76,104,82,131); g.quadraticCurveTo(66,138,50,134); g.quadraticCurveTo(34,138,18,131); g.quadraticCurveTo(24,104,37,84); g.closePath(); }, saia);
+  g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 1.2; [[44,34],[50,50],[56,66]].forEach(([a,b])=>{ g.beginPath(); g.moveTo(a,90); g.quadraticCurveTo((a+b)/2,110,b,130); g.stroke(); });
+  shape(()=>{ g.moveTo(37,83); g.quadraticCurveTo(24,90,21,103); g.quadraticCurveTo(36,104,45,88); g.closePath(); }, cl, 1.2); shape(()=>{ g.moveTo(63,83); g.quadraticCurveTo(76,90,79,103); g.quadraticCurveTo(64,104,55,88); g.closePath(); }, cl, 1.2);   // babados
+  shape(()=>{ g.moveTo(34,64); g.lineTo(66,64); g.lineTo(63,87); g.lineTo(37,87); g.closePath(); }, v);
+  g.fillStyle = '#fff'; g.beginPath(); g.moveTo(42,65); g.lineTo(58,65); g.lineTo(55,86); g.lineTo(45,86); g.closePath(); g.fill();
+  g.strokeStyle = '#e0b23c'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(42,65); g.lineTo(45,86); g.moveTo(58,65); g.lineTo(55,86); g.stroke();
+  g.strokeStyle = v; g.lineWidth = 1.1; [72,78].forEach(y=>{ g.beginPath(); g.moveTo(44,y); g.lineTo(56,y+5); g.moveTo(56,y); g.lineTo(44,y+5); g.stroke(); });
+  shape(()=>{ g.ellipse(30,67,8,6.5,-.4,0,TAU); }, cl, 1.3); shape(()=>{ g.ellipse(70,67,8,6.5,.4,0,TAU); }, cl, 1.3); }
+/* nome do desenho da Maria com vestido de uma cor (cria na primeira vez) */
+function mariaVestida(cor, orelhinhas){ const v = {'#3d8bfd':'#9cc4f5','#ff8fc8':'#ff9fd0','#ffffff':'#e6ecf5'}[cor] || (/^#[0-9a-f]{6}$/.test(cor||'') ? cor : '#9cc4f5'), n = 'maria_'+v.slice(1)+(orelhinhas ? 'o' : '');
+  ART[n] ||= {w:100, h:140, draw:g => drawMaria(g, Object.assign({}, MARIA, {vestido:v, orelhinhas, sandalia:'#f3b8d0'}))}; return '@'+n; }
 const SPRITES = {maria: drawMaria, chapeu: drawChapeu};
 /* =========================================================
    Arte: tudo desenhado no mesmo estilo de livro de colorir
@@ -1094,7 +1120,9 @@ function drawPerson(o){ return g => {
     g.beginPath(); g.ellipse(d*1,(t1-t0)*.42-3,5.5,(t1-t0)*.42,d*-.18,0,TAU); fs_(g,o.sleeve||o.shirt); g.beginPath(); g.arc(d*3,t1-5-t0,4.6,0,TAU); fs_(g,sk); }));
   // tronco
   g.beginPath(); g.roundRect(cx-tw,t0,tw*2,t1-t0,8); fs_(g,o.shirt);
-  if (o.bottom==='skirt'||o.bottom==='dress'){ const long = o.long ? 30 : 16; g.beginPath(); g.moveTo(cx-tw,t1-8); g.lineTo(cx+tw,t1-8); g.lineTo(cx+tw+8,t1+long); g.quadraticCurveTo(cx,t1+long+5,cx-tw-8,t1+long); g.closePath(); fs_(g,o.bottom==='dress'?o.shirt:o.bottomColor); }
+  if (o.bottom==='skirt'||o.bottom==='dress'){ const long = o.long ? 30 : 16; g.beginPath(); g.moveTo(cx-tw,t1-8); g.lineTo(cx+tw,t1-8); g.lineTo(cx+tw+8,t1+long); g.quadraticCurveTo(cx,t1+long+5,cx-tw-8,t1+long); g.closePath(); fs_(g,o.bottom==='dress'?o.shirt:o.bottomColor);
+    if (o.barra){ g.beginPath(); g.moveTo(cx-tw-4,t1+long-10); g.lineTo(cx+tw+4,t1+long-10); g.lineTo(cx+tw+8,t1+long); g.quadraticCurveTo(cx,t1+long+5,cx-tw-8,t1+long); g.closePath(); fs_(g,o.barra,1.3); } }   // barrado de outra cor
+  if (o.coracoes) [[-7,8],[6,12],[-2,20],[-11,30],[3,33],[12,29]].forEach(([x,y],i)=>{ const X=cx+x, Y=t0+y; g.fillStyle = o.coracoes[i%o.coracoes.length]; g.beginPath(); g.moveTo(X,Y+3); g.bezierCurveTo(X-5,Y-1,X-2.5,Y-4,X,Y-1.4); g.bezierCurveTo(X+2.5,Y-4,X+5,Y-1,X,Y+3); g.fill(); });   // vestido de corações
   if (o.buttons){ dots(g,[[cx,t0+10,1.4],[cx,t0+20,1.4],[cx,t0+30,1.4]],OL); g.beginPath(); g.moveTo(cx-6,t0); g.lineTo(cx,t0+7); g.lineTo(cx+6,t0); g.lineWidth = 1.4; g.strokeStyle = OL; g.stroke(); }
   if (o.straps){ g.strokeStyle = o.straps; g.lineWidth = 3; [[-7],[7]].forEach(([d])=>{ g.beginPath(); g.moveTo(cx+d,t0+1); g.lineTo(cx+d,t1-4); g.stroke(); }); }
   if (o.belt){ g.beginPath(); g.rect(cx-tw,t1-12,tw*2,5); fs_(g,o.belt,1.2); }
@@ -1112,6 +1140,7 @@ function drawPerson(o){ return g => {
     [[-.85,.0,.55],[-.5,-.6,.7],[0,-.85,.85],[.5,-.6,.7],[.85,0,.55]].forEach(([dx,dy,hh])=>{ g.beginPath(); g.moveTo(cx+dx*r-r*.32,hy+dy*r*.5); g.quadraticCurveTo(cx+dx*r-r*.1,hy+dy*r*.5-r*hh*.9,cx+dx*r+r*.08,hy+dy*r*.5-r*hh*1.3); g.quadraticCurveTo(cx+dx*r+r*.12,hy+dy*r*.5-r*hh*.5,cx+dx*r+r*.32,hy+dy*r*.5); g.closePath(); fs_(g,lgr(g,hy-r*1.6,hy,'#ffd23f','#f0542c'),1.3); }); }
   else { g.beginPath(); g.arc(cx,hy,r+2,Math.PI*.98,Math.PI*2.02); g.quadraticCurveTo(cx+r*.75,hy-r*.25,cx+r*.15,hy-r*.5); g.quadraticCurveTo(cx-r*.35,hy-r*.25,cx-r*1.02,hy+r*.04); g.closePath(); fs_(g,hc); }
   if (o.bun){ g.beginPath(); g.arc(cx,hy-r-3,r*.42,0,TAU); fs_(g,hc); }
+  if (o.chiquinhas) [-1,1].forEach(d => { g.beginPath(); g.moveTo(cx+d*r*.86,hy-r*.5); g.quadraticCurveTo(cx+d*r*1.75,hy-r*.35,cx+d*r*1.42,hy+r*.95); g.quadraticCurveTo(cx+d*r*1.05,hy+r*.5,cx+d*r*.9,hy-r*.1); g.closePath(); fs_(g,hc,1.3); g.beginPath(); g.arc(cx+d*r*.95,hy-r*.42,2.6,0,TAU); fs_(g,o.chiquinhas,1); });   // cabelo preso dos dois lados
   if (o.bow){ g.beginPath(); g.moveTo(cx+r*.55,hy-r*.75); g.lineTo(cx+r*.2,hy-r*1.05); g.lineTo(cx+r*.25,hy-r*.45); g.closePath(); g.moveTo(cx+r*.55,hy-r*.75); g.lineTo(cx+r*.95,hy-r*1.0); g.lineTo(cx+r*.9,hy-r*.4); g.closePath(); fs_(g,o.bow,1.2); }
   // rosto
   const ey = hy+r*.12, ex = r*.38, ew = A?r*.13:r*.17, eh = A?r*.16:r*.21;
@@ -2086,7 +2115,7 @@ window.addEventListener('offline', () => tip('Sem internet: as histórias pronta
 /* ---------- histórias da família: textos, nomes e vozes ficam cifrados em familia/ e só abrem com o código ----------
    O código nunca é enviado: a página baixa os arquivos cifrados e abre aqui no aparelho (PBKDF2 + AES-GCM). */
 const FAM = {voz:new Map(), prontos:new Map(), sal:null, chave:null, aberta:false};
-const famSou = c => `Eu sou ${c.fem ? 'a ' : /^vovô/.test(c.nome) ? 'o ' : ''}${c.nome}!`;
+const famSou = c => `Eu sou ${c.fem ? 'a' : 'o'} ${c.nome}!`;
 const famLimpa = t => (/familia=([^&]+)/.test(t) ? decodeURIComponent(RegExp.$1) : t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().split(/[^a-z]+/).filter(Boolean).join('-');
 const famBaixa = async arq => { const r = await fetch('familia/'+arq); if (!r.ok) throw new Error('sem arquivo'); return new Uint8Array(await r.arrayBuffer()); };
 const famDecifra = b => crypto.subtle.decrypt({name:'AES-GCM', iv:b.slice(0,12)}, FAM.chave, b.slice(12));
