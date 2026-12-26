@@ -39,7 +39,7 @@ function mp3(f){ const b = readFileSync(f); let i = 0, s = 0, n = 0, lixo = 0; i
     const k = (v === 3 ? BR1 : BR2)[br]*1000, h = SR[v][sr], am = v === 3 ? 1152 : 576; s += am/h; n++; i += Math.floor(am/8*k/h) + (b[i+2]>>1&1); }
   return {s, n, lixo}; }
 
-const nav = await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});
+const nav = await chromium.launch({...(process.env.ROBO_NAVEGADOR ? {channel:process.env.ROBO_NAVEGADOR} : {}), args:['--autoplay-policy=no-user-gesture-required']});
 const errosPagina = [];
 async function abre(q = '?robo'){ const cx = await nav.newContext({viewport:{width:390,height:664}, serviceWorkers:'block'}), p = await cx.newPage();
   p.on('pageerror', e => errosPagina.push(e.message)); await p.goto(URL0 + q); if (q.includes('robo')) await p.waitForFunction(() => window.__robo, null, {timeout:15000});

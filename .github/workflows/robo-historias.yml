@@ -5,18 +5,19 @@ on:
   pull_request: { paths: ['historias/**', '.github/workflows/robo-historias.yml'] }
   workflow_dispatch:
 permissions: { contents: read }
+concurrency: { group: 'robo-${{ github.ref }}', cancel-in-progress: true }
 jobs:
   conferir:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
       - name: Conferir as histórias
         run: node historias/robo/conferir.mjs --saida relatorio
+        env: { ROBO_NAVEGADOR: chrome }   # o Chrome já vem na máquina do GitHub
       - name: Guardar o relatório com fotos
         if: always()
         uses: actions/upload-artifact@v4
