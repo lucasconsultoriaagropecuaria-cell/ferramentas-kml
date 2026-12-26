@@ -625,9 +625,11 @@ const colorOf = w => { for (const [re,c] of COLORW) if (re.test(w||'')) return c
 // flores: a cor escolhe o desenho certo
 const LIGHT_BY = {'#e53935':'🔴','#ffd23f':'🟡','#43a047':'🟢','#3d8bfd':'🔵','#ff9f43':'🟠','#9c6ade':'🟣'};
 const FLOWER_BY = {'#ffd23f':'🌻','#e53935':'🌹','#ff8fc8':'🌸','#3d8bfd':'🪻','#9c6ade':'🪻'};
+const ASAS = / (com|colocou|vestiu|ganhou|botou) asas (\w+)(?= )/;
 function analyze(s){
   let t = ' '+norm(s).replace(/\s+/g,' ')+' ';
   for (const [a,b] of PHRASES) t = t.split(' '+a+' ').join(' '+b+' ');
+  t = t.replace(ASAS, (m,v,c) => ' '+v+' asas'+(colorOf(c) ? '' : ' '+c));   // "colocou asas rosa": a cor é das asas, não vira flor
   if (EN_MODE) t = t.split(' ice cream').join(' icecream').split(' play dough').join(' playdough');
   const tk = t.trim().split(' ').filter(Boolean), ev = [], enNum = [];
   const lastEnt = i => { for (let j=i-1,k=0;j>=0 && k<3;j--){ if (WORD[tk[j]]) return j; if (!colorOf(tk[j]) && tk[j]!=='e') k++; } return -1; };
@@ -750,6 +752,8 @@ function applySentence(s,T,pace){
   // "a Maria vestiu um vestido azul": ela aparece vestida, e fica assim até o fim da história
   if (!S.uniforme && / uniformes? /.test(' '+norm(s)+' ')){ S.uniforme = true;   // "vestiu o uniforme": as crianças ficam de uniforme até o fim
     S.ents.concat(made).forEach(x => { const u = deUniforme(x.em); if (u && u!==x.em){ x.em = u; x.bub = {em:'✨',t0:T+500,dur:2200}; } }); }
+  { const a = ASAS.exec(' '+norm(s).replace(/\s+/g,' ')+' '), quem = a && (local || S.last || []).find(x=>/^@(maria|p_fam)/.test(x.em));   // "colocou asas roxas": ganha asas até o fim da história
+    if (quem){ (S.roupa ||= {})[quem.key] = quem.em = comAsas(quem.em, colorOf(a[2]) || '#bfe6ff'); quem.bub = {em:'✨',t0:T+500,dur:2200}; } }
   { const ns = ' '+norm(s)+' ', ve = ev.find(e=>e.type==='ent' && e.key==='vestido'), capa = / capa /.test(ns), gente = local || S.last || [], quem = gente.find(x=>/^@maria/.test(x.em)) || gente.find(x=>/^@p_fam/.test(x.em));
     if ((ve || capa) && quem && / (coloc|escolh|vesti(u|a) )/.test(ns)){ const cor = ve ? ve.color : '#d9493a', nova = quem.key==='maria' ? (ve && mariaVestida(cor, /orelhinhas/.test(ns))) : famVestida(quem.em, cor, !ve);
       if (nova){ (S.roupa ||= {})[quem.key] = quem.em = nova; quem.bub = {em:'✨',t0:(ve ? at(ve) : T)+500,dur:2200}; }
@@ -910,6 +914,12 @@ function uniformeMaria(g, shape){ shape(()=>{ g.moveTo(36,83); g.lineTo(64,83); 
 function deUniforme(em){ if (/^@maria/.test(em)){ ART.maria_uni ||= {w:100, h:140, draw:g => drawMaria(g, Object.assign({}, MARIA, {uniforme:1, sandalia:'#ffffff'}))}; return '@maria_uni'; }
   const i = +(/^@p_fam(\d+)/.exec(em)||[])[1], o = FAM.artes[i]; if (!o || o.adult) return null; const n = 'p_fam'+i+'_uni', sh = o.bottom==='shorts';
   ART[n] ||= {w:100, h:140, draw:drawPerson(Object.assign({}, o, {shirt:sh ? '#1f2a4d' : AZUL_ESCOLA, sleeve:o.skin||'#f3c9a5', bottom:sh ? 'shorts' : 'dress', bottomColor:AZUL_ESCOLA, faixas:!sh, coracoes:null, bolinhas:null, barra:null, flores:null}))}; return '@'+n; }
+/* asas de fada atrás de qualquer desenho de criança */
+function comAsas(em, cor){ const base = artOf(em.slice(1)), n = em.slice(1)+'_asa'+(/^#/.test(cor) ? cor.slice(1) : ''), c1 = /^#[0-9a-f]{6}$/.test(cor) ? clareia(cor,.45) : '#d8efff', c2 = /^#[0-9a-f]{6}$/.test(cor) ? clareia(cor,.7) : '#eef8ff';
+  ART[n] ||= {w:base.w, h:base.h, draw:g => { [-1,1].forEach(d => {
+    g.beginPath(); g.moveTo(50+d*8,74); g.bezierCurveTo(50+d*18,34,50+d*62,34,50+d*56,66); g.bezierCurveTo(50+d*54,82,50+d*26,84,50+d*8,76); g.closePath(); fs_(g,c1,1.5);
+    g.beginPath(); g.moveTo(50+d*8,78); g.bezierCurveTo(50+d*30,82,50+d*50,92,50+d*42,108); g.bezierCurveTo(50+d*34,120,50+d*14,104,50+d*8,78); g.closePath(); fs_(g,c2,1.5);
+    dots(g,[[50+d*42,56,3],[50+d*48,66,2],[50+d*33,98,2.4]],'rgba(255,255,255,.85)'); }); base.draw(g); }}; return '@'+n; }
 /* nome do desenho da Maria com vestido de uma cor (cria na primeira vez) */
 function mariaVestida(cor, orelhinhas){ const v = {'#3d8bfd':'#9cc4f5','#ff8fc8':'#ff9fd0','#ffffff':'#e6ecf5'}[cor] || (/^#[0-9a-f]{6}$/.test(cor||'') ? cor : '#9cc4f5'), n = 'maria_'+v.slice(1)+(orelhinhas ? 'o' : '');
   ART[n] ||= {w:100, h:140, draw:g => drawMaria(g, Object.assign({}, MARIA, {vestido:v, orelhinhas, sandalia:'#f3b8d0'}))}; return '@'+n; }
