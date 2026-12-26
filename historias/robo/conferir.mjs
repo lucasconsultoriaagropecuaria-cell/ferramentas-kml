@@ -98,7 +98,7 @@ async function confere(p, h){
       // o robô usa o próprio dicionário de números e cores, para não repetir um engano da página
       const pal = l.t.toLowerCase().split(/[^a-zà-ú]+/), nums = pal.map(w => NUM[w]).filter(Boolean), tons = pal.flatMap(w => Object.keys(COR).filter(c => w.startsWith(c)).map(c => COR[c]));
       l.cit.forEach(c => { if (c.num > 1 && nums.length && !c.nome && !nums.map(n => Math.min(n,5)).includes(c.num)) diz('grave', 'quantidade errada', k, `a frase fala ${nums.join(', ')}, mas a página entendeu ${c.num} "${c.key}"`, c.key);
-        if (c.cor && /^#[0-9a-f]{6}$/.test(c.cor) && !/com a tinta/i.test(l.t) && tons.length && !tons.includes(c.cor)) diz('grave', 'cor errada', k, `a página trocou o nome da cor de "${c.key}"`, c.key); });
+        if (c.cor && !c.mem && /^#[0-9a-f]{6}$/.test(c.cor) && !/com a tinta/i.test(l.t) && tons.length && !tons.includes(c.cor)) diz('grave', 'cor errada', k, `a página trocou o nome da cor de "${c.key}"`, c.key); });
       const nomes = l.tela.filter(e => e.nome).map(e => e.k); nomes.filter((n,i) => nomes.indexOf(n) !== i).forEach(n => diz('grave', 'personagem repetido', k, `há mais de uma "${n}" na tela`, n));
       { const visto = new Map(); l.cit.forEach(c => { if (c.num > 1 || c.plural || c.outro || c.nome) return; c.itens.forEach(i => { const o = visto.get(c.key); if (o && o.id !== i.id && o.cor === c.cor) diz('grave', 'desenho repetido', k, `a frase fala de um "${i.l}", mas aparecem dois`, c.key); visto.set(c.key, {id:i.id, cor:c.cor}); }); }); }
       l.rostos.forEach(r => { if (r.ha > 24000) diz('grave', 'rosto parado', k, `"${r.l}" continua "${r.m.toLowerCase()}" há ${Math.round(r.ha/1000)} s`, r.l); });
