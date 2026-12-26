@@ -1,0 +1,18 @@
+[
+ {
+  "historia": "(MEC)",
+  "regra": "muito tempo sem imagem nova",
+  "motivo": "texto oficial do MEC, que não alteramos"
+ },
+ {
+  "historia": "(MEC)",
+  "regra": "quantidade errada",
+  "motivo": "texto oficial do MEC (\"cinco de seis ovos se quebraram\"); a página desenha no máximo 5"
+ },
+ {
+  "historia": "A princesa na hora de dormir",
+  "regra": "desenho repetido",
+  "frase": "luzinha acesa",
+  "motivo": "são duas luzes mesmo: a grande apaga e a luzinha fica"
+ }
+]

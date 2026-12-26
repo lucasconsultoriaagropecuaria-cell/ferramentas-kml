@@ -1,5 +1,8 @@
 {
   "devDependencies": {
     "playwright": "^1.64.1"
+  },
+  "scripts": {
+    "robo": "node historias/robo/conferir.mjs"
   }
 }
