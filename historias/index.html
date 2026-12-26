@@ -349,7 +349,7 @@ const LEX = [
  ['grilo','🦗','grilo gafanhoto','c6'],['lagarta','🐛','lagarta minhoca','c6'],['pomba','🕊️','pomba pombinha','cf10'],
  ['folha','🍃','folha','6'],['espelho','🪞','espelho','12'],['pipoca','🍿','pipoca','8'],['uva','🍇','uva','7'],['abacaxi','🍍','abacaxi','9'],['tomate','🍅','tomate','7'],['batata','🥔','batata','7'],
  ['arroz','🍚','arroz','8'],['sofá','🛋️','sofa','18'],['porta','🚪','porta','18'],['relógio','⏰','relogio','8'],['guarda-chuva','☂️','guardachuva sombrinha','10'],
- ['vassoura','🧹','vassoura','10'],['escada','🪜','escada','16'],['telefone','📱','telefone celular','7'],['computador','💻','computador','10'],['carta','✉️','carta bilhete','7'],['mala','🧳','mala maleta','10'],
+ ['vassoura','🧹','vassoura','10'],['escada','🪜','escada','16'],['telefone','📱','telefone celular','7'],['computador','💻','computador','10'],['fogos de artifício','🎆','fogosdeartificio','f16'],['carta','✉️','carta bilhete','7'],['mala','🧳','mala maleta','10'],
  ['caderno','📓','caderno','7'],['lápis','✏️','lapis','7'],['tinta','@paint','tinta tintas tintinha','9'],['pincel','🖌️','pincel pinceis','7'],['papel','📄','papel folhinha','8'],['desenho','🖼️','desenho quadro pintura','12'],['giz','🖍️','giz','6'],['luz','💡','luz luzinha lampada abajur','7'],['semáforo','🚦','semaforo sinaleiro','14'],['ponte','🌉','ponte','20'],['medalha','🏅','medalha','7'],['troféu','🏆','trofeu','9'],['sabonete','🧼','sabonete','6'],['banheira','🛁','banheira banho','16'],['pijama','👚','pijama','8'],['copo','🥛','copo','7'],['remédio','💊','remedio','6'],['mamadeira','🍼','mamadeira chupeta','7'],
  ['vestido','👗','vestido','9'],['fuso','🪡','fuso agulha','7'],['igreja','⛪','igreja','24'],['hospital','🏥','hospital','26'],['pneu','🛞','pneu','8'],
  ['Pedro','@pedro','pedro','c15n'],['fazendeiro','@p_fazendeiro','fazendeiro jardineiro','c22'],['alface','🥬','alface couve','7'],['cenoura','🥕','cenoura','7'],['rabanete','🥕','rabanete beterraba','7'],
@@ -383,7 +383,7 @@ LEX.forEach(([label,em,words,flags]) => {
     plurals(w).forEach(p => { if (!WORD[p]) WORD[p] = {key,plural:true}; });
   });
 });
-const PHRASES = [['de todas as cores','todasascores'],['de muitas cores','todasascores'],['caminhao vermelho de bombeiro','caminhao vermelho'],['caminhao de bombeiro','caminhao'],['caminhao de bombeiros','caminhao'],['vaga lumes','vagalume'],['vaga lume','vagalume'],['urso polar','ursopolar'],['ursos polares','ursopolar'],['estrela do mar','estreladomar'],['estrelas do mar','estreladomar'],['castelo de gelo','castelodegelo'],['salao do castelo','salaodocastelo'],['salao do palacio','salaodocastelo'],['salao de baile','salaodocastelo'],['dentro do castelo','dentrodocastelo'],['boneco de neve','bonecodeneve'],['floco de neve','floco'],['flocos de neve','flocos'],['papai lucas','papai'],['pai lucas','papai'],['castelo de areia','castelodeareia'],['castelinho de areia','castelodeareia'],['ficaram amigos','ficaramamigos'],['ficaram amigas','ficaramamigos'],['ficamos amigos','ficaramamigos'],['ficaram muito amigos','ficaramamigos'],['mamae dinossauro','outro dinossauro grande'],['dinossauro bebe','dinossauro pequeno'],['adesivo de estrela','adesivo'],['escova de dente','escovadedente'],['escova de dentes','escovadedente'],['caminhao de bombeiro','caminhao'],['mula sem cabeca','mulasemcabeca'],['vitoria regia','vitoriaregia'],['boto cor de rosa','boto'],['porco do mato','porco'],['porcos do mato','porcos'],['festa junina','festa'],['de fogo','flamejante'],['como fogo','flamejante'],['mae d agua','iara'],['mae dagua','iara'],['pica pau','picapau'],['rato da cidade','ratodacidade'],['rato do campo','rato'],['beija flor','beijaflor'],['guarda chuva','guardachuva'],['fada ma','bruxa'],['peixe dourado','peixe'],['peixe encantado','peixe'],['toda a corte','todos'],['casa de palha','casadepalha'],['casa de madeira','casademadeira'],['casa de tijolos','casadetijolos'],['casa de tijolo','casadetijolos'],['casa de doces','casadedoces'],['casa de doce','casadedoces'],['casa feita de doces','casadedoces'],['cachinhos dourados','cachinhos'],['papai urso','urso grande'],['mamae ursa','ursa'],['bebe urso','ursinho pequeno'],['galinha ruiva','galinha'],['mamae coelha','coelha'],['mae coelha','coelha'],['seu gregorio','fazendeiro'],['senhor gregorio','fazendeiro'],['estrela do mar','estreladomar'],['urso de pelucia','ursinho'],['chave de fenda','chavedefenda'],['dor de barriga','doente'],['aves de pescocos longos','cisnes'],['patinho feio','patinhofeio'],['pato feio','patinhofeio'],['patinho cinzento','patinhofeio'],['dente de leao','flordente'],['chapeuzinho vermelho','chapeuzinho'],['la fora','lafora'],['para fora','lafora'],['fora da casa','lafora'],
+const PHRASES = [['de todas as cores','todasascores'],['de muitas cores','todasascores'],['caminhao vermelho de bombeiro','caminhao vermelho'],['caminhao de bombeiro','caminhao'],['caminhao de bombeiros','caminhao'],['vaga lumes','vagalume'],['vaga lume','vagalume'],['urso polar','ursopolar'],['ursos polares','ursopolar'],['estrela do mar','estreladomar'],['estrelas do mar','estreladomar'],['castelo de gelo','castelodegelo'],['salao do castelo','salaodocastelo'],['salao do palacio','salaodocastelo'],['salao de baile','salaodocastelo'],['dentro do castelo','dentrodocastelo'],['boneco de neve','bonecodeneve'],['floco de neve','floco'],['flocos de neve','flocos'],['papai lucas','papai'],['pai lucas','papai'],['castelo de areia','castelodeareia'],['castelinho de areia','castelodeareia'],['ficaram amigos','ficaramamigos'],['ficaram amigas','ficaramamigos'],['ficamos amigos','ficaramamigos'],['ficaram muito amigos','ficaramamigos'],['mamae dinossauro','outro dinossauro grande'],['dinossauro bebe','dinossauro pequeno'],['adesivo de estrela','adesivo'],['escova de dente','escovadedente'],['escova de dentes','escovadedente'],['caminhao de bombeiro','caminhao'],['mula sem cabeca','mulasemcabeca'],['vitoria regia','vitoriaregia'],['boto cor de rosa','boto'],['porco do mato','porco'],['porcos do mato','porcos'],['festa junina','festa'],['de fogo','flamejante'],['como fogo','flamejante'],['mae d agua','iara'],['mae dagua','iara'],['fogos de artificio','fogosdeartificio'],['pica pau','picapau'],['rato da cidade','ratodacidade'],['rato do campo','rato'],['beija flor','beijaflor'],['guarda chuva','guardachuva'],['fada ma','bruxa'],['peixe dourado','peixe'],['peixe encantado','peixe'],['toda a corte','todos'],['casa de palha','casadepalha'],['casa de madeira','casademadeira'],['casa de tijolos','casadetijolos'],['casa de tijolo','casadetijolos'],['casa de doces','casadedoces'],['casa de doce','casadedoces'],['casa feita de doces','casadedoces'],['cachinhos dourados','cachinhos'],['papai urso','urso grande'],['mamae ursa','ursa'],['bebe urso','ursinho pequeno'],['galinha ruiva','galinha'],['mamae coelha','coelha'],['mae coelha','coelha'],['seu gregorio','fazendeiro'],['senhor gregorio','fazendeiro'],['estrela do mar','estreladomar'],['urso de pelucia','ursinho'],['chave de fenda','chavedefenda'],['dor de barriga','doente'],['aves de pescocos longos','cisnes'],['patinho feio','patinhofeio'],['pato feio','patinhofeio'],['patinho cinzento','patinhofeio'],['dente de leao','flordente'],['chapeuzinho vermelho','chapeuzinho'],['la fora','lafora'],['para fora','lafora'],['fora da casa','lafora'],
  ['fora da casinha','lafora'],['la dentro','ladentro'],['saiu correndo','foiembora'],['nunca mais voltou','foiembora'],['lobo mau','lobo malvado'],['fundo do mar','fundodomar'],['debaixo d agua','fundodomar'],['embaixo d agua','fundodomar'],['arco iris','arcoiris'],
  ['por do sol','pordosol'],['todo mundo','todos'],['foi embora','foiembora'],['foram embora','foiembora'],['dentro de casa','quarto'],
  ['tempo bom','tempobom'],['super heroi','heroi'],['espaco sideral','espaco'],['os dois','todos'],['as duas','todos']];
@@ -533,7 +533,7 @@ function moveTo(o,to,T,dur){ o.from = twv(o,T); o.to = to; o.t0 = T; o.dur = dur
 function spawn(def,T){
   const e = {id:++S.uid,key:def.key,label:def.label,em:pick(def.em),sz:def.char ? def.sz : Math.max(def.sz, 8.5),cit:S.sent,fly:def.fly,swim:def.swim,char:def.char,born:T,named:!!def.named,seen:S.sent,
              mood:null,moodT:0,act:null,actT:0,bub:null,fx:R()<.5?-1:1};
-  if (def.key==='maria' && S.roupaMaria && /^@maria/.test(e.em)) e.em = S.roupaMaria;
+  if (S.roupa && S.roupa[def.key] && /^@(maria|p_fam)/.test(e.em)) e.em = S.roupa[def.key];
   if (def.fam){ e.fam = true; e.named = false; }   // gente da família pode sair de cena como os outros
   const [a,b] = groundRange(def); let x = pickX(def,e,'front'), y = isBig(def) ? b - R()*2 : rnd(a, Math.min(b, a+5)); e.row = 'front';
   // fileira da frente cheia: vai para a fileira de trás, um pouco mais alto
@@ -745,8 +745,9 @@ function applySentence(s,T,pace){
     if (foc.length !== q || new Set(enNum.map(x=>x.n)).size >= 3){ const k = foc.length ? foc[0].key : 'estrela'; foc.forEach(x=>ghost(x,T,true));
       const novos = Array.from({length:q}, (_,j) => { const y = enNum.find(x=>x.n===j+1); return spawn(ENT[k], at(y || enNum[0])); }); novos.forEach((x,j) => { x.char = false; keep.add(x.id); enLugar(x,j,q,x.born); }); } }
   // "a Maria vestiu um vestido azul": ela aparece vestida, e fica assim até o fim da história
-  { const ve = ev.find(e=>e.type==='ent' && e.key==='vestido'), ma = (local || S.last || []).find(x=>x.key==='maria');
-    if (ve && ma && /^@maria/.test(ma.em) && / (coloc|escolh|vesti(u|a) )/.test(' '+norm(s)+' ')){ S.roupaMaria = ma.em = mariaVestida(ve.color, /orelhinhas/.test(norm(s))); ma.bub = {em:'✨',t0:at(ve)+500,dur:2200};
+  { const ns = ' '+norm(s)+' ', ve = ev.find(e=>e.type==='ent' && e.key==='vestido'), capa = / capa /.test(ns), quem = (local || S.last || []).find(x=>/^@(maria|p_fam)/.test(x.em));
+    if ((ve || capa) && quem && / (coloc|escolh|vesti(u|a) )/.test(ns)){ const cor = ve ? ve.color : '#d9493a', nova = quem.key==='maria' ? (ve && mariaVestida(cor, /orelhinhas/.test(ns))) : famVestida(quem.em, cor, !ve);
+      if (nova){ (S.roupa ||= {})[quem.key] = quem.em = nova; quem.bub = {em:'✨',t0:(ve ? at(ve) : T)+500,dur:2200}; }
       made.filter(x=>x.key==='vestido').forEach(x=>ghost(x, pace ? at(ve)+1600 : T, true)); } }
   if (goers){ const dest = made.find(x=>!x.char && S.ents.includes(x)) || made.find(x=>x.char && !goers.includes(x) && S.ents.includes(x));
     goers.filter(x=>S.ents.includes(x) && x!==dest).forEach(x=>{
@@ -898,6 +899,10 @@ function vestidoPrincesa(g, M, shape, L){ const v = M.vestido, cl = clareia(v,.4
 /* nome do desenho da Maria com vestido de uma cor (cria na primeira vez) */
 function mariaVestida(cor, orelhinhas){ const v = {'#3d8bfd':'#9cc4f5','#ff8fc8':'#ff9fd0','#ffffff':'#e6ecf5'}[cor] || (/^#[0-9a-f]{6}$/.test(cor||'') ? cor : '#9cc4f5'), n = 'maria_'+v.slice(1)+(orelhinhas ? 'o' : '');
   ART[n] ||= {w:100, h:140, draw:g => drawMaria(g, Object.assign({}, MARIA, {vestido:v, orelhinhas, sandalia:'#f3b8d0'}))}; return '@'+n; }
+/* o mesmo para os personagens da família: vestido comprido da cor falada, ou capa */
+function famVestida(em, cor, capa){ const i = +(/^@p_fam(\d+)/.exec(em)||[])[1], o = FAM.artes[i]; if (!o) return null;
+  const v = {'#ffffff':'#f4f6fb'}[cor] || (/^#[0-9a-f]{6}$/.test(cor||'') ? clareia(cor,.3) : '#ffb3d1'), n = 'p_fam'+i+'_'+(capa ? 'capa' : v.slice(1));
+  ART[n] ||= {w:100, h:140, draw:drawPerson(Object.assign({}, o, capa ? {cape:cor} : {bottom:'dress', long:1, shirt:v, coracoes:null, barra:null, shoes:v}))}; return '@'+n; }
 const SPRITES = {maria: drawMaria, chapeu: drawChapeu};
 /* =========================================================
    Arte: tudo desenhado no mesmo estilo de livro de colorir
@@ -1301,7 +1306,15 @@ Object.entries(PEOPLE).forEach(([k,o]) => ART['p_'+k] = {w:100,h:140,draw:drawPe
 Object.entries(CLAY_ART).forEach(([k,o]) => ART['clay_'+k] = {w:o.w,h:o.h,draw:g=>clayShape(g,o.path)});
 // trocar emoji por desenho nos personagens e objetos principais
 const ARTMAP_X = 1;
-const ARTMAP = {menino:['@p_menino',17],menina:['@p_menina',17],mae:['@p_mae',22],pai:['@p_pai',22],vovo:['@p_vovo',21],vovozinho:['@p_vovozinho',21],
+ART.ponte = {w:160,h:80,draw:g => {   // pontezinha de madeira
+  g.beginPath(); g.moveTo(4,76); g.quadraticCurveTo(80,14,156,76); g.lineTo(140,78); g.quadraticCurveTo(80,36,20,78); g.closePath(); fs_(g,'#b9793f');
+  g.lineWidth = 1.4; g.strokeStyle = OL; for (let i=1;i<9;i++){ const t = i/9, x = 4+152*t, y = 76*(1-t)*(1-t)+28*t*(1-t)+76*t*t; g.beginPath(); g.moveTo(x,y); g.lineTo(80+(x-80)*.82,y+13); g.stroke(); }
+  [.06,.28,.5,.72,.94].forEach(t => { const x = 4+152*t, y = 76*(1-t)*(1-t)+28*t*(1-t)+76*t*t; g.beginPath(); g.roundRect(x-3,y-24,6,26,2); fs_(g,'#8a5a33',1.3); });
+  g.beginPath(); g.moveTo(10,50); g.quadraticCurveTo(80,-10,150,50); g.lineWidth = 6.5; g.strokeStyle = OL; g.stroke(); g.lineWidth = 3.6; g.strokeStyle = '#d99a58'; g.stroke(); }};
+ART.fogos = {w:140,h:120,draw:g => {   // fogos de artifício coloridos
+  [[46,44,34,'#ff5fa2','#ffd23f'],[100,34,26,'#5ec8f2','#ffffff'],[92,86,28,'#ffd23f','#ff7f50'],[34,94,20,'#8fd65a','#ffffff']].forEach(([x,y,r,a,b]) => { g.lineCap = 'round';
+    for (let i=0;i<12;i++){ const t = i*TAU/12, c = Math.cos(t), s = Math.sin(t); g.strokeStyle = a; g.lineWidth = 3; g.beginPath(); g.moveTo(x+c*r*.3,y+s*r*.3); g.lineTo(x+c*r*.78,y+s*r*.78); g.stroke(); g.fillStyle = b; g.beginPath(); g.arc(x+c*r,y+s*r,2.6,0,TAU); g.fill(); g.lineWidth = .8; g.strokeStyle = 'rgba(51,38,28,.45)'; g.stroke(); } }); }};
+const ARTMAP = {ponte:['@ponte',20],'fogos de artificio':['@fogos',24],menino:['@p_menino',17],menina:['@p_menina',17],mae:['@p_mae',22],pai:['@p_pai',22],vovo:['@p_vovo',21],vovozinho:['@p_vovozinho',21],
   cacador:['@p_cacador',22],princesa:['@p_princesa',22],principe:['@p_principe',22],bruxa:['@p_bruxa',22],fada:['@p_fada',16],
   lobo:['@lobo',19],arvore:['@tree',26],casa:['@house',30],cama:['@bed',23]};
 Object.entries(ARTMAP).forEach(([k,[em,sz]]) => { if (ENT[k]){ ENT[k].em = [em]; ENT[k].sz = sz; } });
@@ -2114,7 +2127,7 @@ window.addEventListener('offline', () => tip('Sem internet: as histórias pronta
 
 /* ---------- histórias da família: textos, nomes e vozes ficam cifrados em familia/ e só abrem com o código ----------
    O código nunca é enviado: a página baixa os arquivos cifrados e abre aqui no aparelho (PBKDF2 + AES-GCM). */
-const FAM = {voz:new Map(), prontos:new Map(), sal:null, chave:null, aberta:false};
+const FAM = {artes:[], voz:new Map(), prontos:new Map(), sal:null, chave:null, aberta:false};
 const famSou = c => `Eu sou ${c.fem ? 'a' : 'o'} ${c.nome}!`;
 const famLimpa = t => (/familia=([^&]+)/.test(t) ? decodeURIComponent(RegExp.$1) : t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().split(/[^a-z]+/).filter(Boolean).join('-');
 const famBaixa = async arq => { const r = await fetch('familia/'+arq); if (!r.ok) throw new Error('sem arquivo'); return new Uint8Array(await r.arrayBuffer()); };
@@ -2130,7 +2143,7 @@ async function famAbre(codigo, guardada){
 }
 function famMonta(d){
   d.personagens.forEach((c,i) => { const pal = c.palavras.split(' '), key = pal[0], foto = WORD[key] && /^@p(?!_)/.test(ENT[WORD[key].key].em[0]) ? ENT[WORD[key].key].em : null;   // foto da pessoa vale mais que o desenho
-    if (c.arte) ART['p_fam'+i] = {w:100,h:140,draw:drawPerson(c.arte)};
+    FAM.artes[i] = c.arte; if (c.arte) ART['p_fam'+i] = {w:100,h:140,draw:drawPerson(c.arte)};
     ENT[key] = {key, label:c.nome, em:foto || [c.arte ? '@p_fam'+i : c.emoji], char:true, fly:false, swim:false, sz:c.tam, named:true, fam:c};
     pal.forEach(w => WORD[w] = {key, plural:false}); (c.frases||[]).forEach(f => PHRASES.unshift(f)); (c.alias||[]).forEach(a => (ALIAS[key] ||= {})[a] = key); if (c.fem) NAMED_FEM.add(c.nome); });
   const n = STARTERS.length; d.historias.forEach(h => STARTERS.push([h.emoji, h.titulo, h.linhas, 'familia', h.arquivo]));
