@@ -333,7 +333,7 @@ const LEX = [
  ['bicicleta','🚲','bicicleta bike','12'],['presente','🎁','presente','10'],['livro','📕','livro','8'],['coroa','👑','coroa tiara','8'],
  ['varinha','🪄','varinha','8'],['chave','🔑','chave','7'],['cogumelo','🍄','cogumelo','8'],['ovo','🥚','ovo','6'],['mapa','🗺️','mapa','9'],
  ['violão','🎸','violao guitarra','11'],['tambor','🥁','tambor','10'],['chapéu','🎩','chapeu','8'],['ursinho','🧸','ursinho pelucia','9'],
- ['lanterna','🔦','lanterna','8'],['fogueira','🔥','fogueira fogo lareira','10'],['barraca','⛺','barraca tenda','18'],['cama','🛏️','cama caminha','16'],
+ ['lanterna','🔦','lanterna','8'],['corda','➰','corda','11'],['fogueira','🔥','fogueira fogo lareira','10'],['barraca','⛺','barraca tenda','18'],['cama','🛏️','cama caminha','16'],
  ['trator','🚜','trator','16'],['milho','🌽','milho','8'],['pedra','🪨','pedra','8'],['cesta','🧺','cesta cestinha','9'],['vinho','🧃','vinho','8'],['óculos','👓','oculos','7'],
  ['riacho','🏞️','riacho riachinho','20'],['cerejeira','@cherry','cerejeira','26'],
  ['Saci','@p_saci','saci sacizinho','c17n'],['bombeiro','@p_bombeiro','bombeiro bombeira','c22'],['caminhão','🚒','caminhao','20'],['escova de dente','🪥','escovadedente escova','7'],
@@ -533,6 +533,7 @@ function moveTo(o,to,T,dur){ o.from = twv(o,T); o.to = to; o.t0 = T; o.dur = dur
 function spawn(def,T){
   const e = {id:++S.uid,key:def.key,label:def.label,em:pick(def.em),sz:def.char ? def.sz : Math.max(def.sz, 8.5),cit:S.sent,fly:def.fly,swim:def.swim,char:def.char,born:T,named:!!def.named,seen:S.sent,
              mood:null,moodT:0,act:null,actT:0,bub:null,fx:R()<.5?-1:1};
+  if (S.uniforme) e.em = deUniforme(e.em) || e.em;
   if (S.roupa && S.roupa[def.key] && /^@(maria|p_fam)/.test(e.em)) e.em = S.roupa[def.key];
   if (def.fam){ e.fam = true; e.named = false; }   // gente da família pode sair de cena como os outros
   const [a,b] = groundRange(def); let x = pickX(def,e,'front'), y = isBig(def) ? b - R()*2 : rnd(a, Math.min(b, a+5)); e.row = 'front';
@@ -597,7 +598,7 @@ function setSetting(v,keep,T){
     if (isLive(e.em)){ if (S.sent - e.despede <= 5 || S.sent - (e.cit||e.seen) > (S.volta ? 6 : 9)) ghost(e,T,false); return; }
     if (S.sent - e.despede <= 5){ ghost(e,T,false); return; }   // disse tchau: fica para trás
     if (S.volta && S.sent - (e.cit||e.seen) > 1){ ghost(e,T,false); return; }
-    const stale = S.sent - (e.cit||e.seen) > 6 || S.sent - e.seen > 3, wrong = (SET[v].water && !e.swim && !e.fly) || (from.water && e.swim && !SET[v].water && !SET[v].pond);
+    const stale = S.sent - (e.cit||e.seen) > 6 || S.sent - e.seen > 3, wrong = (SET[v].water && !e.swim && !e.fly) || (from.water && e.swim && !SET[v].water && !SET[v].pond) || (from.pond && e.swim && !e.fly && SET[v].indoor);   // bicho do rio não vai parar no tapete da sala
     if (stale || wrong) ghost(e,T,false); });
   S.ents.slice().forEach(e => { if (!e.char && (!keep.has(e.id) || (SET[v].indoor && e.key==='casa'))){ ghost(e,T,true); e.wipe = true; } });   // somem com a página, sem esmaecer
   S.ents.forEach(e => { const [a,b] = groundRange(e); moveTo(e.y, e.fly||isBig(e) ? rnd(a,b) : e.row==='back' ? Math.min(b,a+5)+7 : rnd(a,Math.min(b,a+5)), T, 1400); });
@@ -643,10 +644,12 @@ function analyze(s){
     if (MATW[w] && tk[i-1]==='de' && lastEnt(i) >= 0 && i - lastEnt(i) <= 3){ const pe = ev.filter(x=>x.type==='ent').pop(); if (pe && !pe.mat) pe.mat = MATW[w]; return; }
     if (e){
       if (NEG.has(tk[i-1]) || NEG.has(tk[i-2])) return;
+      const ho = ENT[e.key].fam && ENT[e.key].fam.homonimo;   // nome que também é palavra comum: só vale com maiúscula ou depois de "a"
+      if (ho && tk[i-1]!=='a' && !new RegExp('(^|[^A-Za-zÀ-ú])'+ENT[e.key].fam.nome+'(?![A-Za-zÀ-ú])').test(s)) return;
       if (/^magic[oa]s?$/.test(w) && WORD[tk[i-1]]) return;
       if ((e.key==='amigo' || e.key==='amiga') && WORD[tk[i+1]]) return;   // "uma amiga tartaruga": é a tartaruga            // "nenhum lobo" não desenha lobo
       const nw = NUM[tk[i-1]] ? tk[i-1] : (WORD[tk[i-1]] ? '' : (NUM[tk[i-2]] ? tk[i-2] : ''));
-      const adj = [tk[i+1],tk[i-1],tk[i+2]].find(x=>x && (BIG.test(x)||SMALL.test(x)||TALL.test(x)));
+      const adj = [tk[i+1],tk[i-1],tk[i+2]].find(x=>x && (BIG.test(x)||SMALL.test(x)||TALL.test(x)) && !(/^(baix|alt)/.test(x) && / (disse|falou|cantou|cantaram|perguntou|gritou|cochichou|sussurrou|chamou|riu|disseram) /.test(t)));   // "disse bem baixinho" é a voz, não o tamanho
       let scale = adj ? (BIG.test(adj) ? 1.45 : SMALL.test(adj) ? .65 : 1.25) : 1;
       const d = ENT[e.key]; if (scale===1 && /(inho|inha)s?$/.test(w) && d.char && !d.named && !/^@p_/.test(d.em[0]) && norm(d.label)!==w.replace(/s$/,'')) scale = .75;
       ev.push({type:'ent',key:e.key,plural:e.plural,num:nw?NUM[nw]:0,other:/^outr/.test(nw),prep:PREP.has(tk[i-1]),i,scale}); return; }
@@ -745,6 +748,8 @@ function applySentence(s,T,pace){
     if (foc.length !== q || new Set(enNum.map(x=>x.n)).size >= 3){ const k = foc.length ? foc[0].key : 'estrela'; foc.forEach(x=>ghost(x,T,true));
       const novos = Array.from({length:q}, (_,j) => { const y = enNum.find(x=>x.n===j+1); return spawn(ENT[k], at(y || enNum[0])); }); novos.forEach((x,j) => { x.char = false; keep.add(x.id); enLugar(x,j,q,x.born); }); } }
   // "a Maria vestiu um vestido azul": ela aparece vestida, e fica assim até o fim da história
+  if (!S.uniforme && / uniformes? /.test(' '+norm(s)+' ')){ S.uniforme = true;   // "vestiu o uniforme": as crianças ficam de uniforme até o fim
+    S.ents.concat(made).forEach(x => { const u = deUniforme(x.em); if (u && u!==x.em){ x.em = u; x.bub = {em:'✨',t0:T+500,dur:2200}; } }); }
   { const ns = ' '+norm(s)+' ', ve = ev.find(e=>e.type==='ent' && e.key==='vestido'), capa = / capa /.test(ns), gente = local || S.last || [], quem = gente.find(x=>/^@maria/.test(x.em)) || gente.find(x=>/^@p_fam/.test(x.em));
     if ((ve || capa) && quem && / (coloc|escolh|vesti(u|a) )/.test(ns)){ const cor = ve ? ve.color : '#d9493a', nova = quem.key==='maria' ? (ve && mariaVestida(cor, /orelhinhas/.test(ns))) : famVestida(quem.em, cor, !ve);
       if (nova){ (S.roupa ||= {})[quem.key] = quem.em = nova; quem.bub = {em:'✨',t0:(ve ? at(ve) : T)+500,dur:2200}; }
@@ -833,12 +838,13 @@ function drawMaria(g, M=MARIA, hood=false){   // caixa 100 x 140, pés em y=140
     shape(()=>{ g.roundRect(-5.5,0,11,32,5); }, M.pele); shape(()=>{ g.roundRect(-9.5,30,17,10,4); }, M.sandalia);
     g.fillStyle = '#fff'; g.beginPath(); g.arc(-1,33,2,0,TAU); g.fill(); }));
   // short vermelho (com vestido de princesa, a saia cobre)
-  if (!M.vestido) shape(()=>{ g.moveTo(34,84); g.lineTo(66,84); g.lineTo(68,104); g.lineTo(51.5,104); g.lineTo(50,96); g.lineTo(48.5,104); g.lineTo(32,104); g.closePath(); }, M.short);
+  if (!M.vestido && !M.uniforme) shape(()=>{ g.moveTo(34,84); g.lineTo(66,84); g.lineTo(68,104); g.lineTo(51.5,104); g.lineTo(50,96); g.lineTo(48.5,104); g.lineTo(32,104); g.closePath(); }, M.short);
   // braços
   const luva = d => { if (M.vestido) shape(()=>{ g.ellipse(d*4.8,16,5.8,8.5,-d*.4,0,TAU); }, clareia(M.vestido,.25), 1.3); };   // luvinhas do vestido
   limb(g, 31, 68, PZ('aL'), () => { shape(()=>{ g.ellipse(-3,11,5.5,13,.4,0,TAU); }, M.pele); luva(-1); });
   limb(g, 69, 68, -PZ('aR'), () => { shape(()=>{ g.ellipse(3,11,5.5,13,-.4,0,TAU); }, M.pele); luva(1); });
-  if (M.vestido) vestidoPrincesa(g, M, shape, L);
+  if (M.uniforme) uniformeMaria(g, shape);
+  else if (M.vestido) vestidoPrincesa(g, M, shape, L);
   else {   // camiseta pêssego com florzinhas e mangas
   shape(()=>{ g.moveTo(36,62); g.lineTo(64,62); g.lineTo(76,70); g.lineTo(71,78); g.lineTo(66,75); g.lineTo(66,88); g.lineTo(34,88); g.lineTo(34,75); g.lineTo(29,78); g.lineTo(24,70); g.closePath(); }, M.blusa);
   [[44,78],[56,74],[52,82]].forEach(([x,y])=>{ g.fillStyle = M.flor; for (let i=0;i<5;i++){ g.beginPath(); g.arc(x+Math.cos(i*TAU/5)*1.8,y+Math.sin(i*TAU/5)*1.8,1.3,0,TAU); g.fill(); } g.fillStyle = '#ffb000'; g.beginPath(); g.arc(x,y,1,0,TAU); g.fill(); }); }
@@ -896,13 +902,21 @@ function vestidoPrincesa(g, M, shape, L){ const v = M.vestido, cl = clareia(v,.4
   g.strokeStyle = '#e0b23c'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(42,65); g.lineTo(45,86); g.moveTo(58,65); g.lineTo(55,86); g.stroke();
   g.strokeStyle = v; g.lineWidth = 1.1; [72,78].forEach(y=>{ g.beginPath(); g.moveTo(44,y); g.lineTo(56,y+5); g.moveTo(56,y); g.lineTo(44,y+5); g.stroke(); });
   shape(()=>{ g.ellipse(30,67,8,6.5,-.4,0,TAU); }, cl, 1.3); shape(()=>{ g.ellipse(70,67,8,6.5,.4,0,TAU); }, cl, 1.3); }
+/* uniforme de escola: vestido azul com faixas branca e vermelha na barra */
+const AZUL_ESCOLA = '#2b4bb0';
+function faixas(g, y, a, b){ [['#ffffff',0],['#d92b3a',3.2]].forEach(([c,d]) => { g.beginPath(); g.moveTo(50-a-d*.25,y+d); g.quadraticCurveTo(50,y+d+b,50+a+d*.25,y+d); g.lineWidth = 2.6; g.strokeStyle = c; g.lineCap = 'butt'; g.stroke(); g.lineCap = 'round'; }); }
+function uniformeMaria(g, shape){ shape(()=>{ g.moveTo(36,83); g.lineTo(64,83); g.lineTo(73,107); g.quadraticCurveTo(50,113,27,107); g.closePath(); }, AZUL_ESCOLA); faixas(g, 99, 19, 5);
+  shape(()=>{ g.moveTo(37,62); g.lineTo(42,62); g.quadraticCurveTo(50,71,58,62); g.lineTo(63,62); g.lineTo(65,86); g.lineTo(35,86); g.closePath(); }, AZUL_ESCOLA); }
+function deUniforme(em){ if (/^@maria/.test(em)){ ART.maria_uni ||= {w:100, h:140, draw:g => drawMaria(g, Object.assign({}, MARIA, {uniforme:1, sandalia:'#ffffff'}))}; return '@maria_uni'; }
+  const i = +(/^@p_fam(\d+)/.exec(em)||[])[1], o = FAM.artes[i]; if (!o || o.adult) return null; const n = 'p_fam'+i+'_uni', sh = o.bottom==='shorts';
+  ART[n] ||= {w:100, h:140, draw:drawPerson(Object.assign({}, o, {shirt:sh ? '#1f2a4d' : AZUL_ESCOLA, sleeve:o.skin||'#f3c9a5', bottom:sh ? 'shorts' : 'dress', bottomColor:AZUL_ESCOLA, faixas:!sh, coracoes:null, bolinhas:null, barra:null, flores:null}))}; return '@'+n; }
 /* nome do desenho da Maria com vestido de uma cor (cria na primeira vez) */
 function mariaVestida(cor, orelhinhas){ const v = {'#3d8bfd':'#9cc4f5','#ff8fc8':'#ff9fd0','#ffffff':'#e6ecf5'}[cor] || (/^#[0-9a-f]{6}$/.test(cor||'') ? cor : '#9cc4f5'), n = 'maria_'+v.slice(1)+(orelhinhas ? 'o' : '');
   ART[n] ||= {w:100, h:140, draw:g => drawMaria(g, Object.assign({}, MARIA, {vestido:v, orelhinhas, sandalia:'#f3b8d0'}))}; return '@'+n; }
 /* o mesmo para os personagens da família: vestido comprido da cor falada, ou capa */
 function famVestida(em, cor, capa){ const i = +(/^@p_fam(\d+)/.exec(em)||[])[1], o = FAM.artes[i]; if (!o) return null;
   const v = {'#ffffff':'#f4f6fb'}[cor] || (/^#[0-9a-f]{6}$/.test(cor||'') ? clareia(cor,.3) : '#ffb3d1'), n = 'p_fam'+i+'_'+(capa ? 'capa' : v.slice(1));
-  ART[n] ||= {w:100, h:140, draw:drawPerson(Object.assign({}, o, capa ? {cape:cor} : {bottom:'dress', long:1, shirt:v, coracoes:null, barra:null, shoes:v}))}; return '@'+n; }
+  ART[n] ||= {w:100, h:140, draw:drawPerson(Object.assign({}, o, capa ? {cape:cor} : {bottom:'dress', long:1, shirt:v, coracoes:null, bolinhas:null, barra:null, shoes:v}))}; return '@'+n; }
 const SPRITES = {maria: drawMaria, chapeu: drawChapeu};
 /* =========================================================
    Arte: tudo desenhado no mesmo estilo de livro de colorir
@@ -1130,6 +1144,8 @@ function drawPerson(o){ return g => {
   g.beginPath(); g.roundRect(cx-tw,t0,tw*2,t1-t0,8); fs_(g,o.shirt);
   if (o.bottom==='skirt'||o.bottom==='dress'){ const long = o.long ? 30 : 16; g.beginPath(); g.moveTo(cx-tw,t1-8); g.lineTo(cx+tw,t1-8); g.lineTo(cx+tw+8,t1+long); g.quadraticCurveTo(cx,t1+long+5,cx-tw-8,t1+long); g.closePath(); fs_(g,o.bottom==='dress'?o.shirt:o.bottomColor);
     if (o.barra){ g.beginPath(); g.moveTo(cx-tw-4,t1+long-10); g.lineTo(cx+tw+4,t1+long-10); g.lineTo(cx+tw+8,t1+long); g.quadraticCurveTo(cx,t1+long+5,cx-tw-8,t1+long); g.closePath(); fs_(g,o.barra,1.3); } }   // barrado de outra cor
+  if (o.bolinhas) dots(g,[[-9,6],[0,9],[8,5],[-6,16],[5,17],[-11,25],[-1,25],[10,26],[-14,35],[-5,34],[5,35],[14,34],[-9,42],[1,43],[11,42]].map(([x,y]) => [cx+x,t0+y,1.5]),o.bolinhas);
+  if (o.faixas) faixas(g, t1+7, tw+4, 4);
   if (o.coracoes) [[-7,8],[6,12],[-2,20],[-11,30],[3,33],[12,29]].forEach(([x,y],i)=>{ const X=cx+x, Y=t0+y; g.fillStyle = o.coracoes[i%o.coracoes.length]; g.beginPath(); g.moveTo(X,Y+3); g.bezierCurveTo(X-5,Y-1,X-2.5,Y-4,X,Y-1.4); g.bezierCurveTo(X+2.5,Y-4,X+5,Y-1,X,Y+3); g.fill(); });   // vestido de corações
   if (o.flores) [[-9,10],[5,7],[-2,18],[9,20],[-10,29],[2,33],[8,38],[-14,46],[-4,50],[7,47],[14,54],[-17,61],[-7,65],[5,62],[15,67]].filter(([x,y]) => t0+y < t1+(o.bottom==='pants'?-3:o.long?28:13)).forEach(([x,y],i)=>{ const X=cx+x, Y=t0+y; g.fillStyle = o.flores[i%o.flores.length]; for (let k=0;k<5;k++){ g.beginPath(); g.arc(X+Math.cos(k*TAU/5)*1.9,Y+Math.sin(k*TAU/5)*1.9,1.45,0,TAU); g.fill(); } g.fillStyle = '#ffe08a'; g.beginPath(); g.arc(X,Y,1,0,TAU); g.fill(); });   // vestido florido
   if (o.polo){ [-1,1].forEach(d => { g.beginPath(); g.moveTo(cx,t0+7); g.lineTo(cx+d*3,t0-2); g.lineTo(cx+d*10,t0+1); g.lineTo(cx+d*7,t0+9); g.closePath(); fs_(g,o.polo,1.3); }); dots(g,[[cx,t0+12,1.3],[cx,t0+18,1.3]],'#ffffff'); }   // gola polo
@@ -1148,10 +1164,11 @@ function drawPerson(o){ return g => {
   else if (o.hair==='curly'){ blobs(g,[[cx-r*.75,hy-r*.45,r*.36],[cx-r*.38,hy-r*.8,r*.38],[cx+r*.05,hy-r*.9,r*.38],[cx+r*.45,hy-r*.78,r*.36],[cx+r*.8,hy-r*.42,r*.33]],hc); }
   else if (o.hair==='flame'){   // cabelo de fogo (Curupira)
     [[-.85,.0,.55],[-.5,-.6,.7],[0,-.85,.85],[.5,-.6,.7],[.85,0,.55]].forEach(([dx,dy,hh])=>{ g.beginPath(); g.moveTo(cx+dx*r-r*.32,hy+dy*r*.5); g.quadraticCurveTo(cx+dx*r-r*.1,hy+dy*r*.5-r*hh*.9,cx+dx*r+r*.08,hy+dy*r*.5-r*hh*1.3); g.quadraticCurveTo(cx+dx*r+r*.12,hy+dy*r*.5-r*hh*.5,cx+dx*r+r*.32,hy+dy*r*.5); g.closePath(); fs_(g,lgr(g,hy-r*1.6,hy,'#ffd23f','#f0542c'),1.3); }); }
+  else if (o.franja){ g.beginPath(); g.arc(cx,hy,r+2,Math.PI*.96,Math.PI*2.04); g.quadraticCurveTo(cx+r*.92,hy-r*.3,cx+r*.78,hy-r*.32); g.quadraticCurveTo(cx+r*.4,hy-r*.16,cx,hy-r*.22); g.quadraticCurveTo(cx-r*.4,hy-r*.16,cx-r*.78,hy-r*.32); g.quadraticCurveTo(cx-r*.92,hy-r*.3,cx-r*1.02,hy+r*.12); g.closePath(); fs_(g,hc);
+    g.lineWidth = 1; g.strokeStyle = 'rgba(51,38,28,.35)'; [-.45,-.12,.22,.52].forEach(d => { g.beginPath(); g.moveTo(cx+d*r*.8,hy-r*.72); g.lineTo(cx+d*r,hy-r*.3); g.stroke(); }); }   // franjinha reta
   else { g.beginPath(); g.arc(cx,hy,r+2,Math.PI*.98,Math.PI*2.02); g.quadraticCurveTo(cx+r*.75,hy-r*.25,cx+r*.15,hy-r*.5); g.quadraticCurveTo(cx-r*.35,hy-r*.25,cx-r*1.02,hy+r*.04); g.closePath(); fs_(g,hc); }
   if (o.bun){ g.beginPath(); g.arc(cx,hy-r-3,r*.42,0,TAU); fs_(g,hc); }
   if (o.chiquinhas) [-1,1].forEach(d => { g.beginPath(); g.moveTo(cx+d*r*.86,hy-r*.5); g.quadraticCurveTo(cx+d*r*1.75,hy-r*.35,cx+d*r*1.42,hy+r*.95); g.quadraticCurveTo(cx+d*r*1.05,hy+r*.5,cx+d*r*.9,hy-r*.1); g.closePath(); fs_(g,hc,1.3); g.beginPath(); g.arc(cx+d*r*.95,hy-r*.42,2.6,0,TAU); fs_(g,o.chiquinhas,1); });   // cabelo preso dos dois lados
-  if (o.bow){ g.beginPath(); g.moveTo(cx+r*.55,hy-r*.75); g.lineTo(cx+r*.2,hy-r*1.05); g.lineTo(cx+r*.25,hy-r*.45); g.closePath(); g.moveTo(cx+r*.55,hy-r*.75); g.lineTo(cx+r*.95,hy-r*1.0); g.lineTo(cx+r*.9,hy-r*.4); g.closePath(); fs_(g,o.bow,1.2); }
   // rosto
   const ey = hy+r*.12, ex = r*.38, ew = A?r*.13:r*.17, eh = A?r*.16:r*.21;
   const special = eyesSpecial(g, [[cx-ex,ey],[cx+ex,ey]], ew, eh), bw = POSE && POSE.brow;
@@ -1163,6 +1180,7 @@ function drawPerson(o){ return g => {
   if (!mouthSpecial(g, cx, hy+r*.56, r*.5)){ g.beginPath(); g.moveTo(cx-r*.24,hy+r*.56); g.quadraticCurveTo(cx,hy+r*.84,cx+r*.24,hy+r*.56); g.closePath(); fs_(g,'#c63d52',1.2); }
   if (o.tiara){ g.beginPath(); g.arc(cx,hy-r*.05,r*.98,Math.PI*1.13,Math.PI*1.87); g.lineWidth = 4.4; g.strokeStyle = OL; g.stroke(); g.lineWidth = 2.6; g.strokeStyle = o.tiara; g.stroke(); }
   if (o.barbaCurta){ g.beginPath(); g.arc(cx,hy,r*.85,Math.PI*.06,Math.PI*.94); g.lineWidth = r*.26; g.strokeStyle = o.barbaCurta; g.lineCap = 'butt'; g.stroke(); g.lineCap = 'round'; }
+  if (o.bow){ g.beginPath(); g.moveTo(cx+r*.55,hy-r*.75); g.lineTo(cx+r*.2,hy-r*1.05); g.lineTo(cx+r*.25,hy-r*.45); g.closePath(); g.moveTo(cx+r*.55,hy-r*.75); g.lineTo(cx+r*.95,hy-r*1.0); g.lineTo(cx+r*.9,hy-r*.4); g.closePath(); fs_(g,o.bow,1.2); }
   if (o.cavanhaque){ g.beginPath(); g.moveTo(cx-r*.34,hy+r*.36); g.quadraticCurveTo(cx,hy+r*.2,cx+r*.34,hy+r*.36); g.lineWidth = 2.2; g.strokeStyle = o.cavanhaque; g.stroke(); g.beginPath(); g.ellipse(cx,hy+r*.86,r*.3,r*.16,0,0,TAU); g.fillStyle = o.cavanhaque; g.fill(); }   // barbinha
   if (o.glasses){ g.lineWidth = 1.5; g.strokeStyle = o.glasses===1 ? '#4a3a2a' : o.glasses; [[-1],[1]].forEach(([d])=>{ g.beginPath(); g.arc(cx+d*ex,ey,r*.26,0,TAU); g.stroke(); }); g.beginPath(); g.moveTo(cx-ex+r*.26,ey); g.lineTo(cx+ex-r*.26,ey); g.stroke(); }
   // chapéus
@@ -1324,7 +1342,10 @@ ART.ponte = {w:160,h:80,draw:g => {   // pontezinha de madeira
 ART.fogos = {w:140,h:120,draw:g => {   // fogos de artifício coloridos
   [[46,44,34,'#ff5fa2','#ffd23f'],[100,34,26,'#5ec8f2','#ffffff'],[92,86,28,'#ffd23f','#ff7f50'],[34,94,20,'#8fd65a','#ffffff']].forEach(([x,y,r,a,b]) => { g.lineCap = 'round';
     for (let i=0;i<12;i++){ const t = i*TAU/12, c = Math.cos(t), s = Math.sin(t); g.strokeStyle = a; g.lineWidth = 3; g.beginPath(); g.moveTo(x+c*r*.3,y+s*r*.3); g.lineTo(x+c*r*.78,y+s*r*.78); g.stroke(); g.fillStyle = b; g.beginPath(); g.arc(x+c*r,y+s*r,2.6,0,TAU); g.fill(); g.lineWidth = .8; g.strokeStyle = 'rgba(51,38,28,.45)'; g.stroke(); } }); }};
-const ARTMAP = {ponte:['@ponte',20],'fogos de artificio':['@fogos',24],menino:['@p_menino',17],menina:['@p_menina',17],mae:['@p_mae',22],pai:['@p_pai',22],vovo:['@p_vovo',21],vovozinho:['@p_vovozinho',21],
+ART.corda = {w:110,h:80,draw:g => {   // corda de pular
+  g.beginPath(); g.moveTo(16,26); g.bezierCurveTo(-6,96,116,96,94,26); g.lineWidth = 7; g.strokeStyle = OL; g.stroke(); g.lineWidth = 4.4; g.strokeStyle = '#ffd23f'; g.stroke();
+  [[16,-.15],[94,.15]].forEach(([x,a]) => { g.save(); g.translate(x,26); g.rotate(a); g.beginPath(); g.roundRect(-5,-24,10,26,4); fs_(g,'#e8505f',1.4); g.restore(); }); }};
+const ARTMAP = {corda:['@corda',11],ponte:['@ponte',20],'fogos de artificio':['@fogos',24],menino:['@p_menino',17],menina:['@p_menina',17],mae:['@p_mae',22],pai:['@p_pai',22],vovo:['@p_vovo',21],vovozinho:['@p_vovozinho',21],
   cacador:['@p_cacador',22],princesa:['@p_princesa',22],principe:['@p_principe',22],bruxa:['@p_bruxa',22],fada:['@p_fada',16],
   lobo:['@lobo',19],arvore:['@tree',26],casa:['@house',30],cama:['@bed',23]};
 Object.entries(ARTMAP).forEach(([k,[em,sz]]) => { if (ENT[k]){ ENT[k].em = [em]; ENT[k].sz = sz; } });
