@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* Robô conferente das histórias.
-   uso: node historias/robo/conferir.mjs [--so "trecho do título"] [--sorteios 3] [--album] [--saida pasta]
+   uso: node historias/robo/conferir.mjs [--so "trecho do título"] [--sorteios 3] [--album] [--saida pasta] [--familia "codigo"]
    Abre a página como um celular, toca todas as histórias com o relógio acelerado e confere frase por frase.
    Gera <saida>/relatorio.html (com fotos) e <saida>/relatorio.json. Sai com erro (1) se achar problema GRAVE. */
 import http from 'node:http';
@@ -12,7 +12,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 
 const AQUI = dirname(fileURLToPath(import.meta.url)), RAIZ = resolve(AQUI, '..');
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i+1] : d; };
-const SO = opt('--so', ''), SORTEIOS = +opt('--sorteios', 3), ALBUM = args.includes('--album'), SAIDA = resolve(opt('--saida', join(AQUI, 'saida')));
+const SO = opt('--so', ''), SORTEIOS = +opt('--sorteios', 3), ALBUM = args.includes('--album'), FAMILIA = opt('--familia', ''), SAIDA = resolve(opt('--saida', join(AQUI, 'saida')));
 const PASSO = 300, EXCECOES = JSON.parse(readFileSync(join(AQUI, 'excecoes.json'), 'utf8'));
 
 /* ---------- servidor local: entrega a página com o gancho do robô encaixado ---------- */
@@ -44,6 +44,7 @@ const errosPagina = [];
 async function abre(q = '?robo'){ const cx = await nav.newContext({viewport:{width:390,height:664}, serviceWorkers:'block'}), p = await cx.newPage();
   p.on('pageerror', e => errosPagina.push(e.message)); await p.goto(URL0 + q); if (q.includes('robo')) await p.waitForFunction(() => window.__robo, null, {timeout:15000});
   if (q.includes('robo')) await p.waitForFunction(() => window.__robo.fundosProntos(), null, {timeout:6000}).catch(() => {});   // imagem faltando é anotada mais abaixo
+  if (FAMILIA && q.includes('robo')) await p.evaluate(c => window.__robo.familia(c), FAMILIA);
   return p; }
 
 const p0 = await abre(), D = await p0.evaluate(() => window.__robo.dados());
@@ -56,6 +57,8 @@ for (const h of arq){ const m = mp3(join(dir, h + '.mp3')); dur.set(h, m.s*1000)
 for (const h of lista) if (!arq.has(h)) anota('grave', 'áudio faltando', 'vozes', h + '.mp3', 'a página espera este áudio, mas o arquivo não existe');
 const soltos = [...arq].filter(h => !lista.has(h)); if (soltos.length) anota('aviso', 'áudio sem uso', 'vozes', '', `${soltos.length} arquivos de voz não são usados por nenhuma frase`);
 for (const [k, f] of Object.entries(D.fundos)) if (!existsSync(join(RAIZ, f))) anota('grave', 'fundo faltando', 'fundos', f, `o cenário "${k}" está sem a imagem`);
+
+for (const [h, b] of Object.entries(D.vozesFam)){ lista.add(h); arq.add(h); dur.set(h, b/6); }   // vozes da família, já abertas pela página
 
 /* ---------- 2) texto ---------- */
 const limpa = l => l.replace(/^§/, ''), titulos = new Map();
@@ -73,7 +76,7 @@ for (const h of D.historias){ if (titulos.has(h.titulo)) anota('grave', 'título
     else { const cps = t.replace(/[^A-Za-zÀ-ú]/g,'').length / Math.max(.3, dur.get(cod)/1000 - .8); if (t.length > 25 && (cps > 24 || cps < (h.tipo === 'ingles' ? 2.5 : 5))) anota('aviso', 'voz fora do ritmo', h.titulo, t, `${(dur.get(cod)/1000).toFixed(1)} s para ${t.length} letras: o áudio pode estar cortado ou trocado`); } } }
 
 /* ---------- 3) toca as histórias e olha a tela ---------- */
-const fila = D.historias.filter(h => h.titulo.toLowerCase().includes(SO.toLowerCase())), resumo = [];
+const fila = D.historias.filter(h => SO !== 'familia' ? h.titulo.toLowerCase().includes(SO.toLowerCase()) : h.tipo === 'familia'), resumo = [];
 const NUM = {dois:2,duas:2,três:3,quatro:4,cinco:5,seis:6,sete:7,oito:8,nove:9,dez:10}, COR = {amarel:'#ffd23f',vermelh:'#e53935',azul:'#3d8bfd',azui:'#3d8bfd',rosa:'#ff8fc8',branc:'#ffffff',verde:'#43a047',rox:'#9c6ade',lil:'#9c6ade',laranj:'#ff9f43',dourad:'#f5c542',ouro:'#f5c542',prat:'#c9d1db',pret:'#3a3a3a',marro:'#8d5a3b'};
 const EN_N = {one:1,two:2,three:3,four:4,five:5}, nomesEn = [...new Set(Object.values(D.en))].filter(n => n !== 'Maria').sort((a,b)=>b.length-a.length);
 const plural = n => n === 'strawberry' ? 'strawberries' : n + 's';
@@ -138,8 +141,8 @@ if (!SO){
 for (const w of [360, 390, 430]){ const cx = await nav.newContext({viewport:{width:w,height:780}}), p = await cx.newPage(); p.on('pageerror', e => errosPagina.push(e.message)); await p.goto(URL0); await p.waitForTimeout(500);
   const s = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (s > 0) anota('grave', 'tela cortada', 'Página', `celular de ${w} pontos`, `sobram ${s} pontos para o lado`); await cx.close(); }
 { const cx = await nav.newContext({viewport:{width:390,height:844}}), p = await cx.newPage(); p.on('pageerror', e => errosPagina.push(e.message)); let vozes = 0; p.on('response', r => { if (r.url().includes('/vozes/') && r.ok()) vozes++; });
-  await p.goto(URL0); await p.evaluate(() => Promise.race([navigator.serviceWorker.ready, new Promise(ok => setTimeout(ok, 8000))])); await p.reload(); await p.waitForTimeout(600); const n = await p.locator('#starters button').count();
-  if (n !== D.historias.length + D.cantigas.length) anota('grave', 'botões', 'Página', '', `há ${n} botões para ${D.historias.length + D.cantigas.length} histórias e cantigas`);
+  await p.goto(URL0); await p.evaluate(() => Promise.race([navigator.serviceWorker.ready, new Promise(ok => setTimeout(ok, 8000))])); await p.reload(); await p.waitForTimeout(600); const n = await p.locator('#starters button').count(), publicas = D.historias.filter(h => h.tipo !== 'familia').length;
+  if (n !== publicas + D.cantigas.length) anota('grave', 'botões', 'Página', '', `há ${n} botões para ${publicas + D.cantigas.length} histórias e cantigas`);
   await p.locator('#starters button[data-i="0"]').click(); await p.waitForTimeout(4000); if (!vozes) anota('grave', 'voz não toca', 'Página', '', 'toquei na primeira história e nenhuma voz foi carregada');
   await cx.setOffline(true); await p.reload().catch(()=>{}); await p.waitForTimeout(800); if (await p.locator('#starters button').count() !== n) anota('grave', 'sem internet', 'Página', '', 'a página não abre com a internet desligada'); await cx.close(); }
 [...new Set(errosPagina)].forEach(e => anota('grave', 'erro de programa', 'Página', '', e));

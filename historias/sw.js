@@ -26,7 +26,7 @@ self.addEventListener('fetch', ev => {
   const url = new URL(req.url); if (url.origin !== location.origin) return;
   const path = url.pathname;
   // vozes e fundos: do aparelho primeiro; se não tiver, baixa e guarda
-  if (/\/(vozes|fundos)\//.test(path)){
+  if (/\/(vozes|fundos)\/|\/familia\/v-/.test(path)){
     ev.respondWith((async () => {
       const cache = await caches.open(MEDIA), key = url.origin + path;
       let resp = await cache.match(key);
@@ -35,8 +35,9 @@ self.addEventListener('fetch', ev => {
     })());
     return;
   }
+  // histórias da família (cifradas): o índice vem da rede primeiro; as vozes têm nome único, saem do aparelho
   // página e ícones: rede primeiro (versão nova), aparelho se estiver sem internet
-  if (req.mode === 'navigate' || /\/historias\/(index\.html)?$/.test(path) || /\.(webmanifest|png)$/.test(path)){
+  if (req.mode === 'navigate' || /\/historias\/(index\.html)?$/.test(path) || /\.(webmanifest|png)$|\/familia\/indice\.bin$/.test(path)){
     ev.respondWith((async () => {
       const cache = await caches.open(CORE);
       try {
@@ -45,7 +46,7 @@ self.addEventListener('fetch', ev => {
         if (resp.ok) cache.put(req.mode === 'navigate' ? './index.html' : req, resp.clone());
         return resp;
       } catch (e){
-        return (await cache.match(req, {ignoreSearch:true})) || (await cache.match('./index.html')) || Response.error();
+        return (await cache.match(req, {ignoreSearch:true})) || (req.mode === 'navigate' && await cache.match('./index.html')) || Response.error();
       }
     })());
   }

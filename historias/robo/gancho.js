@@ -57,8 +57,9 @@ window.__robo = (() => {
 
   return {
     dados: () => ({historias:STARTERS.map(s => ({emoji:s[0], titulo:s[1], linhas:storyLines(s), tipo:s[3]||'curta'})), cantigas:SONGS.map(s => ({titulo:s[1], abre:s[2], linhas:s[3]})),
-      jogo:GAME_SCENES.slice(), vozes:[...VOZES], fundos:BG_FILES, en:EN, coresEn:Object.values(COLOR_EN), palco:[Math.round(cv.getBoundingClientRect().width), Math.round(cv.getBoundingClientRect().height)]}),
+      jogo:GAME_SCENES.slice(), vozes:[...VOZES], vozesFam:Object.fromEntries([...FAM.voz].map(([h,b]) => [h, b.size])), fundos:BG_FILES, en:EN, coresEn:Object.values(COLOR_EN), palco:[Math.round(cv.getBoundingClientRect().width), Math.round(cv.getBoundingClientRect().height)]}),
     codigo: t => fnv(t), le: s => { const r = analyze(s); return {tk:r.tk, usados:r.ev.filter(e=>e.i!=null).map(e=>e.i), n:r.ev.length}; },
+    familia: async cod => { await famAbre(cod); for (const s of STARTERS) if (s[4]) await famVozes(s[4]); },
     fundosProntos: () => Object.keys(BG_FILES).every(k => BG[k]),
     fala: (key, cor) => { const n = EN[norm(key).trim()]; return n ? (cor ? cor+' ' : '')+n : null; },
     tocar };
